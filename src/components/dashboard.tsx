@@ -2,6 +2,8 @@
 
 import { useState, type ReactNode } from "react";
 import { AskQuestion, AskSql, type Research } from "./ask";
+import type { Bar } from "./cap-bars";
+import { Crowd } from "./crowd";
 
 const VIEWS = ["Overview", "Ask", "SQL", "Privacy attack", "Bad inputs", "Rule switches", "Cleaning"] as const;
 export type View = (typeof VIEWS)[number];
@@ -11,6 +13,10 @@ interface Props {
   madeUp: boolean;
   stats: { value: string; label: string }[];
   research: Research;
+  /** Null when there are too few patients to show a total. */
+  patients: number | null;
+  /** The steps of the research answer. Empty when it was refused. */
+  steps: Bar[];
   tables: Record<string, readonly string[]>;
   cards: { title: string; note: string; colour: "yellow" | "cyan" | "white" | "pink"; opens: View; body: ReactNode }[];
   attack: ReactNode;
@@ -21,7 +27,7 @@ interface Props {
 
 const COLOURS = { yellow: "bg-yellow", cyan: "bg-cyan", white: "bg-white", pink: "bg-pink" };
 
-export function Dashboard({ madeUp, stats, research, tables, cards, attack, badInputs, ruleSwitches, cleaning }: Props) {
+export function Dashboard({ madeUp, stats, research, patients, steps, tables, cards, attack, badInputs, ruleSwitches, cleaning }: Props) {
   const [view, setView] = useState<View>("Overview");
   const [sql, setSql] = useState(research.sql);
   const open = (next: View) => {
@@ -31,7 +37,10 @@ export function Dashboard({ madeUp, stats, research, tables, cards, attack, badI
 
   const overview = (
     <>
-      <h1 className="max-w-2xl text-4xl font-semibold tracking-tight text-balance sm:text-5xl">Ask about patients without seeing any of them</h1>
+      <div className="grid items-center gap-8 lg:grid-cols-2">
+        <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl xl:text-6xl">Ask about patients without seeing any of them</h1>
+        {patients !== null && <Crowd total={patients} steps={steps} tone="dark" className="h-48" />}
+      </div>
       <div className="mt-8 grid gap-1.5 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map((card) => (
           <section key={card.title} className={`card flex flex-col ${COLOURS[card.colour]}`}>
@@ -50,8 +59,8 @@ export function Dashboard({ madeUp, stats, research, tables, cards, attack, badI
   // Every view stays on the page, so results are still there when you come back.
   const content: Record<View, { intro?: string; body: ReactNode }> = {
     Overview: { body: overview },
-    Ask: { intro: "Type a question in plain English. You get a count, never a record.", body: <AskQuestion research={research} openSql={(text) => { setSql(text); open("SQL"); }} /> },
-    SQL: { intro: "Write SQL if you prefer. It is read into the same safe filters and never run on the data, so it cannot show, change or delete a record.", body: <AskSql research={research} sql={sql} setSql={setSql} tables={tables} /> },
+    Ask: { intro: "Type a question in plain English. You get a count, never a record.", body: <AskQuestion research={research} patients={patients} openSql={(text) => { setSql(text); open("SQL"); }} /> },
+    SQL: { intro: "Write SQL if you prefer. It is read into the same safe filters and never run on the data, so it cannot show, change or delete a record.", body: <AskSql research={research} patients={patients} sql={sql} setSql={setSql} tables={tables} /> },
     "Privacy attack": { intro: "Each count is harmless alone. Attackers combine several to work out facts about one person. Here an attacker tries, with a separate query history so your own questions are not affected.", body: attack },
     "Bad inputs": { intro: "The real pipeline runs on a small made-up hospital, where the right answer is known to be 25, with bad rows added.", body: badInputs },
     "Rule switches": { intro: "Which rules does the answer depend on? Turn one off and the same made-up hospital goes through the pipeline without it. Your real data is not touched.", body: ruleSwitches },
@@ -62,7 +71,7 @@ export function Dashboard({ madeUp, stats, research, tables, cards, attack, badI
     <div className="mx-auto w-full max-w-[1600px] lg:grid lg:grid-cols-[220px_minmax(0,1fr)]">
       <nav aria-label="Sections" className="border-b border-line p-4 lg:sticky lg:top-0 lg:h-dvh lg:border-r lg:border-b-0 lg:p-5">
         <p className="px-3 text-lg leading-tight font-semibold tracking-tight">Mini Clinical Data Platform</p>
-        <ul className="mt-4 flex gap-1 overflow-x-auto pb-3 lg:mt-8 lg:pb-0 lg:flex-col">
+        <ul className="mt-4 flex flex-wrap gap-1 lg:mt-8 lg:flex-col lg:flex-nowrap">
           {VIEWS.map((name) => (
             <li key={name} className="shrink-0">
               <button

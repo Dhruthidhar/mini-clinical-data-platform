@@ -1,13 +1,15 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import type { AskReply } from "@/app/api/ask/route";
 import { CapBars } from "./cap-bars";
+import { Crowd } from "./crowd";
 import { QUESTIONS, SQL_EXAMPLES } from "./examples";
 
 /** Sends a question or SQL and keeps the latest reply. */
 function useReply(path: "/api/ask" | "/api/sql", field: "question" | "sql") {
   const [reply, setReply] = useState<AskReply | null>(null);
+  const [round, setRound] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -19,6 +21,7 @@ function useReply(path: "/api/ask" | "/api/sql", field: "question" | "sql") {
       const body = await response.json();
       if (!response.ok) throw new Error(body.error);
       setReply(body);
+      setRound((r) => r + 1);
     } catch (e) {
       setReply(null);
       setError(e instanceof Error ? e.message : "The question could not be sent.");
@@ -26,7 +29,7 @@ function useReply(path: "/api/ask" | "/api/sql", field: "question" | "sql") {
       setBusy(false);
     }
   }
-  return { reply, error, busy, send };
+  return { reply, round, error, busy, send };
 }
 
 /** The research question's SQL and the second program's count, to show when they apply. */
@@ -36,9 +39,9 @@ export interface Research {
   independent: number | null;
 }
 
-export function AskQuestion({ research, openSql }: { research: Research; openSql: (sql: string) => void }) {
+export function AskQuestion({ research, patients, openSql }: { research: Research; patients: number | null; openSql: (sql: string) => void }) {
   const [question, setQuestion] = useState(research.question);
-  const { reply, error, busy, send } = useReply("/api/ask", "question");
+  const { reply, round, error, busy, send } = useReply("/api/ask", "question");
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!busy) void send(question);
@@ -53,13 +56,13 @@ export function AskQuestion({ research, openSql }: { research: Research; openSql
         </form>
         <Examples items={QUESTIONS.map((q) => ({ name: q, text: q }))} busy={busy} choose={(q) => { setQuestion(q); void send(q); }} />
       </div>
-      <Result reply={reply} error={error} research={research} openSql={openSql} tryQuestion={busy ? undefined : (q) => { setQuestion(q); void send(q); }} />
+      <Result reply={reply} round={round} error={error} research={research} patients={patients} openSql={openSql} tryQuestion={busy ? undefined : (q) => { setQuestion(q); void send(q); }} />
     </div>
   );
 }
 
-export function AskSql({ research, sql, setSql, tables }: { research: Research; sql: string; setSql: (sql: string) => void; tables: Record<string, readonly string[]> }) {
-  const { reply, error, busy, send } = useReply("/api/sql", "sql");
+export function AskSql({ research, patients, sql, setSql, tables }: { research: Research; patients: number | null; sql: string; setSql: (sql: string) => void; tables: Record<string, readonly string[]> }) {
+  const { reply, round, error, busy, send } = useReply("/api/sql", "sql");
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!busy) void send(sql);
@@ -83,7 +86,7 @@ export function AskSql({ research, sql, setSql, tables }: { research: Research; 
           ))}
         </dl>
       </div>
-      <Result reply={reply} error={error} research={research} />
+      <Result reply={reply} round={round} error={error} research={research} patients={patients} />
     </div>
   );
 }
@@ -113,13 +116,18 @@ const READ_BY = {
 
 interface ResultProps {
   reply: AskReply | null;
+  /** Goes up with every reply, so the animation plays again. */
+  round: number;
   error: string | null;
   research: Research;
+  patients: number | null;
   openSql?: (sql: string) => void;
   tryQuestion?: (question: string) => void;
 }
 
-function Result({ reply, error, research, openSql, tryQuestion }: ResultProps) {
+function Result({ reply, round, error, research, patients, openSql, tryQuestion }: ResultProps) {
+  const steps = reply?.answer.status === "answered" ? reply.answer.steps : undefined;
+  const bars = useMemo(() => (steps ?? []).map((s) => ({ label: s.label, value: s.patients })), [steps]);
   if (error || !reply) {
     return (
       <div aria-live="polite" className="panel min-h-64 text-muted">
@@ -129,6 +137,7 @@ function Result({ reply, error, research, openSql, tryQuestion }: ResultProps) {
   }
   const { answer, sql, readBy, note, suggestions } = reply;
   const answered = answer.status === "answered";
+
   return (
     <div aria-live="polite" className="min-w-0 space-y-4">
       <div className={`card ${answered ? "bg-yellow" : answer.status === "refused" ? "bg-pink" : "bg-white"}`}>
@@ -136,7 +145,8 @@ function Result({ reply, error, research, openSql, tryQuestion }: ResultProps) {
           <>
             <p className="text-7xl font-semibold tabular-nums tracking-tight">{answer.count.toLocaleString("en")}</p>
             <p className="mt-1">patients</p>
-            <CapBars bars={answer.steps.map((s) => ({ label: s.label, value: s.patients }))} />
+            {patients !== null && <div className="mt-4"><Crowd key={round} total={patients} steps={bars} tone="card" className="h-32" /></div>}
+            <CapBars key={`bars-${round}`} bars={bars} />
             {sql === research.sql && research.independent !== null && (
               <p className="mt-3 border-t-2 border-black pt-3 text-sm font-medium">
                 {research.independent === answer.count ? "Checked." : "Does not match."} A second program, sharing no code with this one, counted {research.independent} from the original files.

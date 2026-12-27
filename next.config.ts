@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  devIndicators: false,
   // DuckDB is a native module, so it must be loaded by Node rather than bundled.
   serverExternalPackages: ["@duckdb/node-api"],
   cacheComponents: true,

@@ -74,3 +74,24 @@ body {
 button {
   cursor: pointer;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .grow-up {
+    animation: grow-up 600ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  .rise {
+    animation: rise 600ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+}
+
+@keyframes grow-up {
+  from {
+    height: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    bottom: 0;
+  }
+}

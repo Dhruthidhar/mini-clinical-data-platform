@@ -43,6 +43,8 @@ async function Platform() {
   return (
     <Dashboard
       madeUp={research?.madeUp ?? false}
+      patients={patients}
+      steps={answer.status === "answered" ? answer.steps.map((s) => ({ label: s.label, value: s.patients })) : []}
       stats={[
         { value: number(total("read")), label: "Records read" },
         { value: patients === null ? "Under 10" : number(patients), label: "Patients" },
