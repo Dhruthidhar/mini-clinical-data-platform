@@ -166,6 +166,12 @@ Every plain-English answer also shows its SQL. The tests run that SQL on a real 
 
 All of these are ignored by Git. The design, its limits and the AI log are in [docs/proposal.pdf](docs/proposal.pdf).
 
+## The live site
+
+On Vercel the app always builds the made-up hospital, so real data can never be served there. Its servers come and go, so [Supabase](https://supabase.com) can keep the shared question history that the privacy guard needs. It stores filters only, never patients or counts.
+
+This is optional, and the site works without it. To set it up, run `supabase/schema.sql` in the Supabase SQL editor, then add `SUPABASE_URL` and `SUPABASE_SECRET_KEY` as environment variables in Vercel. The table has row level security with no policies, so only the server can use it.
+
 ## Where the test cases come from
 
 | Tests | Source |
