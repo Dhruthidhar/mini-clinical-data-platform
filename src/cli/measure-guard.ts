@@ -5,7 +5,7 @@ import { MINIMUM_COUNT, type Cohort } from "../query/guard";
 import type { Plan } from "../query/plan";
 
 /**
- * Compares our privacy guard with the basic rule, "refuse counts under 10", on the real data.
+ * Compares the privacy guard with the basic rule, "refuse counts under 10", on the real data.
  * In each session someone asks six overlapping questions about four random diagnoses or drugs.
  * Afterwards a separate brute-force check looks for small groups in what they were told.
  */

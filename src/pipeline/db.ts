@@ -17,7 +17,7 @@ export async function count(db: DuckDBConnection, sql: string): Promise<number> 
   return Number(row.n);
 }
 
-/** Quotes a value we control (a path or rule constant) for use inside SQL text. */
+/** Quotes a trusted value, such as a file path or a rule name, for use inside SQL text. Never use it for user input. */
 export function text(value: string): string {
   return `'${value.replaceAll("'", "''")}'`;
 }

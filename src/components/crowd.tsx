@@ -2,19 +2,22 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Bar } from "./cap-bars";
+import { Count } from "./count";
 
 /**
  * One dot for each patient. The crowd narrows with every step until only the answer is lit.
- * The dots are picked at random from the counts, so they say nothing about real patients.
+ * Only the counts are used. Which dots light up is random, so a dot never stands for a known patient.
  */
 const TONES = {
   dark: { rest: "#4a4a4a", all: "#ffffff", step: "#5ee7e3", last: "#ffe97a" },
   card: { rest: "rgb(0 0 0 / 0.16)", all: "rgb(0 0 0 / 0.45)", step: "#000000", last: "#000000" },
 };
-const FIRST_PAUSE = 900;
-const STEP_PAUSE = 1500;
-const SPREAD = 650; // dots change one after another over this time
-const POP = 260; // how long one dot takes to change
+const FIRST_PAUSE = 700;
+const STEP_PAUSE = 1900;
+const SWEEP = 950; // the change crosses the crowd from left to right in this time
+const LOOSE = 260; // dots leave the front of the wave a little unevenly, so it looks natural
+const FADE = 520; // how long one dot takes to change
+const ease = (t: number) => t * t * (3 - 2 * t);
 
 interface Stage {
   label: string;
@@ -37,12 +40,12 @@ function randomOrder(total: number) {
     const j = Math.floor(random() * (i + 1));
     [place[i], place[j]] = [place[j], place[i]];
   }
-  return { place, delay: place.map(() => random() * SPREAD) };
+  return { place, loose: place.map(() => random() * LOOSE) };
 }
 
 export function Crowd({ total, steps, tone, className = "h-44" }: { total: number; steps: Bar[]; tone: keyof typeof TONES; className?: string }) {
   const stages = useMemo(() => stagesFrom(total, steps), [total, steps]);
-  const { place, delay } = useMemo(() => randomOrder(total), [total]);
+  const { place, loose } = useMemo(() => randomOrder(total), [total]);
   const canvas = useRef<HTMLCanvasElement>(null);
   const shown = useRef(0);
   const [stage, setStage] = useState(0);
@@ -64,6 +67,10 @@ export function Crowd({ total, steps, tone, className = "h-44" }: { total: numbe
     if (!element || !pen) return;
     const colours = TONES[tone];
     const colour = (s: number, rank: number) => (rank >= stages[s].count ? colours.rest : s === 0 ? colours.all : s === last ? colours.last : colours.step);
+    // A few dots among thousands are easy to miss, so a small answer gets larger dots.
+    const share = stages[last].count / total;
+    const answerSize = share < 0.03 ? 2.3 : share < 0.1 ? 1.4 : share < 0.2 ? 1.05 : 0.85;
+    const size = (s: number, rank: number) => (rank < stages[s].count && s > 0 ? (s === last ? answerSize : 0.8) : 0.6);
     const from = Math.min(shown.current, last);
     shown.current = stage;
     const still = from === stage || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -80,29 +87,36 @@ export function Crowd({ total, steps, tone, className = "h-44" }: { total: numbe
       }
       pen.setTransform(scale, 0, 0, scale, 0, 0);
       pen.clearRect(0, 0, width, height);
-      const edge = 3; // room for the larger dots at the sides
+      const edge = 6; // room for the larger dots at the sides
       const [inside, tall] = [width - 2 * edge, height - 2 * edge];
       let gap = Math.sqrt((inside * tall) / total);
       while (Math.floor(inside / gap) * Math.floor(tall / gap) < total) gap *= 0.995;
       const columns = Math.floor(inside / gap);
-      // A few dots among thousands are easy to miss, so a small answer gets larger dots.
-      const share = stages[stage].count / total;
-      const litSize = stage === last && last > 0 ? (share < 0.05 ? 1.5 : share < 0.2 ? 1 : 0.8) : 0.6;
       const passed = still ? Infinity : time - started;
       // Lit dots come last, so they lie on top.
       for (let rank = total - 1; rank >= 0; rank--) {
-        const progress = Math.min(1, Math.max(0, (passed - delay[rank]) / POP));
-        const lit = rank < stages[stage].count;
-        const grow = progress > 0 && progress < 1 && lit ? 1 + Math.sin(progress * Math.PI) * 0.9 : 1;
-        const size = gap * (lit && progress > 0.5 ? litSize : 0.6) * grow;
         const x = (place[rank] % columns) * gap + gap / 2 + edge;
         const y = Math.floor(place[rank] / columns) * gap + gap / 2 + edge;
-        pen.fillStyle = colour(progress > 0 ? stage : from, rank);
-        pen.beginPath();
-        pen.arc(x, y, Math.min(size, gap * 2) / 2, 0, Math.PI * 2);
-        pen.fill();
+        const wave = ((x + y * 0.35) / (width + height * 0.35)) * SWEEP;
+        const progress = ease(Math.min(1, Math.max(0, (passed - wave - loose[rank]) / FADE)));
+        const swell = rank < stages[stage].count ? 1 + Math.sin(progress * Math.PI) * 0.35 : 1;
+        const across = gap * (size(from, rank) + (size(stage, rank) - size(from, rank)) * progress) * swell;
+        const [before, after] = [colour(from, rank), colour(stage, rank)];
+        const dot = (fill: string, strength: number) => {
+          pen.globalAlpha = strength;
+          pen.fillStyle = fill;
+          pen.beginPath();
+          pen.arc(x, y, across / 2, 0, Math.PI * 2);
+          pen.fill();
+        };
+        if (before === after || progress === 1) dot(after, 1);
+        else {
+          dot(before, 1 - progress);
+          if (progress > 0) dot(after, progress);
+        }
       }
-      if (passed < SPREAD + POP) frame = requestAnimationFrame(draw);
+      pen.globalAlpha = 1;
+      if (passed < SWEEP + LOOSE + FADE) frame = requestAnimationFrame(draw);
     };
     frame = requestAnimationFrame(draw);
     const resize = new ResizeObserver(() => {
@@ -114,7 +128,7 @@ export function Crowd({ total, steps, tone, className = "h-44" }: { total: numbe
       cancelAnimationFrame(frame);
       resize.disconnect();
     };
-  }, [stage, stages, last, total, place, delay, tone]);
+  }, [stage, stages, last, total, place, loose, tone]);
 
   const current = stages[Math.min(stage, last)];
   const answer = stages[last];
@@ -122,7 +136,7 @@ export function Crowd({ total, steps, tone, className = "h-44" }: { total: numbe
     <figure>
       <canvas ref={canvas} role="img" aria-label={`${answer.count.toLocaleString("en")} of ${total.toLocaleString("en")} patients match`} className={`block w-full ${className}`} />
       <figcaption className="mt-2 flex min-h-10 items-start justify-between gap-4 text-sm">
-        <span><b className="tabular-nums">{current.count.toLocaleString("en")}</b> {current.label}</span>
+        <span><b className="tabular-nums"><Count to={current.count} from={total} /></b> {current.label}</span>
         {last > 0 && (
           <button onClick={() => { setStage(0); setRound((r) => r + 1); }} className={`shrink-0 underline underline-offset-4 ${stage === last ? "" : "invisible"}`}>Replay</button>
         )}

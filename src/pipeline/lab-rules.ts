@@ -1,4 +1,4 @@
-/** Same unit, different spelling. */
+/** Different spellings of the same unit, and the one spelling to store. */
 export const UNIT_ALIASES: [from: string, to: string][] = [
   ["[iU]/L", "U/L"],
   ["IU/L", "U/L"],
@@ -32,7 +32,7 @@ export const UNIT_RULES: UnitRule[] = [
   { code: "33914-3", from: "mL/min", to: "mL/min/{1.73_m2}", factor: 1, offset: 0, ...ALL, rule: "unit_label_corrected" },
 ];
 
-/** Units we insist on. Every other test uses the most common unit in its own file. */
+/** The required unit for these tests, by LOINC code. Every other test uses the most common unit in its file. */
 export const PINNED_UNITS: Record<string, string> = {
   "4548-4": "%",
   "2345-7": "mg/dL",

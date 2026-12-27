@@ -3,6 +3,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import type { AskReply } from "@/app/api/ask/route";
 import { CapBars } from "./cap-bars";
+import { Count } from "./count";
 import { Crowd } from "./crowd";
 import { QUESTIONS, SQL_EXAMPLES } from "./examples";
 
@@ -144,17 +145,21 @@ function Result({ reply, round, error, research, patients, openSql, tryQuestion 
 
   return (
     <div aria-live="polite" className="min-w-0 space-y-4">
-      <div className={`card ${answered ? "bg-yellow" : answer.status === "refused" ? "bg-pink" : "bg-white"}`}>
+      <div key={round} className={`card enter ${answered ? "bg-yellow" : answer.status === "refused" ? "bg-pink" : "bg-white"}`}>
         {answered ? (
           <>
-            {savedAnswer !== null && (
-              <div className="mb-5 border-b-2 border-black pb-5">
-                <p className="text-7xl font-semibold tabular-nums tracking-tight">{savedAnswer.toLocaleString("en")}</p>
-                <p className="mt-1 font-semibold">patients in the real files (saved result)</p>
+            <div className="flex flex-wrap items-end gap-x-10 gap-y-4">
+              {savedAnswer !== null && (
+                <div>
+                  <p className="text-7xl font-semibold tabular-nums tracking-tight"><Count key={round} to={savedAnswer} /></p>
+                  <p className="mt-1 font-medium">patients in the real files (saved)</p>
+                </div>
+              )}
+              <div>
+                <p className={`${savedAnswer === null ? "text-7xl" : "text-4xl"} font-semibold tabular-nums tracking-tight`}><Count key={round} to={answer.count} /></p>
+                <p className="mt-1">{madeUp ? "made-up patients, counted now" : "patients"}</p>
               </div>
-            )}
-            <p className={`${savedAnswer === null ? "text-7xl" : "text-4xl"} font-semibold tabular-nums tracking-tight`}>{answer.count.toLocaleString("en")}</p>
-            <p className="mt-1">{madeUp ? "made-up patients in this demo, counted just now" : "patients"}</p>
+            </div>
             {patients !== null && <div className="mt-4"><Crowd key={round} total={patients} steps={bars} tone="card" className="h-32" /></div>}
             <CapBars key={`bars-${round}`} bars={bars} />
             {sql === research.sql && research.independent !== null && (

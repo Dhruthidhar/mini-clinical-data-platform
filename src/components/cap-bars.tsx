@@ -1,4 +1,4 @@
-/** A small bar chart with black caps and a numbered list. Made for the coloured cards. */
+/** A small bar chart with a numbered list under it. Each bar is one step, and its height is the number of patients or rows left. */
 export interface Bar {
   label: string;
   /** Null when showing the number would reveal a small group. */
@@ -15,8 +15,8 @@ export function CapBars({ bars }: { bars: Bar[] }) {
         <div className="relative h-full">
           {bars.map((bar, i) => (
             <div key={i}>
-              <div className="rise absolute right-0 border-t border-dashed border-black/70" style={{ left: `${(i / bars.length) * 100}%`, bottom: `${height(bar)}%`, animationDelay: `${i * 80}ms` }} />
-              <div className="grow-up absolute bottom-0 border-t-[6px] border-black bg-black/15" style={{ animationDelay: `${i * 80}ms`, left: `${(i / bars.length) * 100}%`, width: `calc(${100 / bars.length}% - 2px)`, height: `${height(bar)}%` }}>
+              <div className="rise absolute right-0 border-t border-dashed border-black/70" style={{ left: `${(i / bars.length) * 100}%`, bottom: `${height(bar)}%`, animationDelay: `${150 + i * 110}ms` }} />
+              <div className="grow-up absolute bottom-0 border-t-[6px] border-black bg-black/15" style={{ animationDelay: `${150 + i * 110}ms`, left: `${(i / bars.length) * 100}%`, width: `calc(${100 / bars.length}% - 2px)`, height: `${height(bar)}%` }}>
                 <span className={`absolute left-1/2 z-10 -translate-x-1/2 px-1 text-sm font-semibold tabular-nums ${height(bar) < 25 ? "bottom-full mb-2 bg-(--card)" : "top-1.5"}`}>{compact(bar)}</span>
               </div>
             </div>

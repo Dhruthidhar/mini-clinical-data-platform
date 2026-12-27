@@ -8,7 +8,7 @@ import { QueryEngine, type Answer } from "../query/engine";
 import { RESEARCH_PLAN } from "../research/question";
 import { runAndCheck, type ResearchResult } from "../research/run-and-check";
 
-/** The public website may only ever hold made-up patients. Vercel sets VERCEL on its servers. */
+/** True on the public website, which holds made-up patients only. Vercel sets this variable on its servers. */
 const ONLINE = Boolean(process.env.VERCEL);
 const OUT_DIR = ONLINE ? join(tmpdir(), "clinical-online") : resolve(/* turbopackIgnore: true */ process.env.CLINICAL_OUT ?? "out");
 const STORE = join(OUT_DIR, "clinical.duckdb");
@@ -31,7 +31,7 @@ export async function prepare(): Promise<void> {
   await shared.hospital;
 }
 
-/** Online, strangers share one history. It starts again after this many answers, which is safe only because nobody is real. */
+/** On the public website all visitors share one history. It restarts after this many answers so the site never fills up. That is safe there only because no patient is real. */
 const ONLINE_HISTORY = 40;
 
 /** One engine for everyone, because two people could pool their answers. */

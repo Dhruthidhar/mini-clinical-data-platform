@@ -29,7 +29,7 @@ export async function loadReferenceTables(db: DuckDBConnection) {
   await db.run(`CREATE TABLE plausible (code VARCHAR, lo DOUBLE, hi DOUBLE)`);
   for (const p of PLAUSIBLE) await db.run(`INSERT INTO plausible VALUES (${text(p.code)}, ${p.min}, ${p.max})`);
 
-  // The standard unit for each test: ours if pinned, otherwise the most common in the file.
+  // The standard unit for each test: the one set in lab-rules.ts, otherwise the most common in the file.
   await db.run(`
     CREATE TABLE standard_unit AS
     SELECT "CODE" AS code, arg_max(unit, n) AS unit FROM (

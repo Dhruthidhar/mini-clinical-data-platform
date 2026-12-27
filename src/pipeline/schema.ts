@@ -1,6 +1,6 @@
 import type { RuleName } from "./rules";
 
-/** The columns we use. Others, such as race, are never kept. They only help to spot exact repeats. */
+/** The columns each file must have. Any other column, such as race, is only used to spot exact repeats and is never stored. */
 export const COLUMNS = {
   patients: ["Id", "BIRTHDATE", "DEATHDATE", "SSN", "DRIVERS", "PASSPORT", "FIRST", "LAST", "MAIDEN", "GENDER", "ADDRESS", "CITY", "STATE", "ZIP"],
   conditions: ["START", "STOP", "PATIENT", "ENCOUNTER", "CODE", "DESCRIPTION"],

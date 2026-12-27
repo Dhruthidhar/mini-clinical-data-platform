@@ -63,7 +63,7 @@ interface Node {
   using_columns?: string[];
 }
 
-/** Parts that carry no meaning for us. */
+/** Parts of the tree that do not change what is counted, such as text positions. */
 const HARMLESS = new Set(["type", "class", "alias", "query_location", "query_location_length", "qualified_name", "aggregate_handling", "nearest_count", "nearest_order_type", "is_operator", "is_implicit"]);
 
 function isEmpty(value: unknown): boolean {

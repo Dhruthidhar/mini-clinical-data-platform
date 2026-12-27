@@ -42,17 +42,17 @@ export function Dashboard({ demo, stats, research, patients, crowd, tables, card
         {crowd.total !== null && (
           <div>
             {demo && <p className="mb-2 text-sm text-muted">Saved result from the real files</p>}
-            <Crowd total={crowd.total} steps={crowd.steps} tone="dark" className="h-48" />
+            <Crowd total={crowd.total} steps={crowd.steps} tone="dark" className="h-56 xl:h-64" />
           </div>
         )}
       </div>
       <div className="mt-8 grid gap-1.5 sm:grid-cols-2 xl:grid-cols-4">
-        {cards.map((card) => (
-          <section key={card.title} className={`card flex flex-col ${COLOURS[card.colour]}`}>
+        {cards.map((card, i) => (
+          <section key={card.title} style={{ animationDelay: `${i * 90}ms` }} className={`card enter flex flex-col ${COLOURS[card.colour]}`}>
             <h2 className="text-lg font-semibold">{card.title}</h2>
             <p className="text-sm text-black/65">{card.note}</p>
             <div className="grow">{card.body}</div>
-            <button onClick={() => open(card.opens)} className="mt-4 flex justify-between rounded-lg border-2 border-black px-4 py-2 text-left font-semibold hover:bg-black hover:text-white focus-visible:outline-black">
+            <button onClick={() => open(card.opens)} className="mt-4 flex justify-between rounded-lg border-2 border-black px-4 py-2 text-left font-semibold transition-colors duration-300 hover:bg-black hover:text-white focus-visible:outline-black">
               {card.opens}<span aria-hidden>→</span>
             </button>
           </section>
@@ -91,8 +91,8 @@ export function Dashboard({ demo, stats, research, patients, crowd, tables, card
       </nav>
       <main className="min-w-0 px-4 py-6 sm:px-8 lg:py-8">
         {demo && (
-          <p className="mb-6 rounded-lg bg-white px-4 py-3 font-medium text-black">
-            The answer from the real files is {demo.answer} patients. Those files may not be uploaded, so questions you ask here run on {demo.patients?.toLocaleString("en")} made-up patients and give different numbers.
+          <p className="mb-6 rounded-lg bg-white px-4 py-2 font-medium text-black">
+            The answer from the real files is {demo.answer} patients. Questions you ask here run on {demo.patients?.toLocaleString("en")} made-up patients.
           </p>
         )}
         <dl className="grid grid-cols-2 gap-y-5 border-b border-line pb-6 md:grid-cols-4">
@@ -104,7 +104,7 @@ export function Dashboard({ demo, stats, research, patients, crowd, tables, card
           ))}
         </dl>
         {VIEWS.map((name) => (
-          <div key={name} hidden={view !== name} className="pt-8">
+          <div key={name} hidden={view !== name} className="enter pt-8">
             {name !== "Overview" && <h1 className="text-3xl font-semibold tracking-tight">{name}</h1>}
             {content[name].intro && <p className="mt-2 mb-7 max-w-prose text-muted">{content[name].intro}</p>}
             {content[name].body}

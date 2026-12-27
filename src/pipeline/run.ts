@@ -13,9 +13,9 @@ export interface PipelineOptions {
   dataDir: string;
   outDir: string;
   keyPath: string;
-  /** Bonus: move each patient's dates by a secret number of days. On by default. */
+  /** Moves all of a patient's dates by the same secret number of days, so the gaps between them stay right. On by default. */
   shiftDates?: boolean;
-  /** For the demo only: rules to switch off, to show what each one protects. */
+  /** Cleaning rules to skip. Only the Rule switches page uses this, to show what each rule protects. */
   switchedOff?: RuleName[];
 }
 
@@ -50,7 +50,7 @@ export async function runPipeline(options: PipelineOptions): Promise<PipelineRep
     if (rowCount > 0) report.rules.push({ rule, file, action, why, rows: rowCount });
   };
 
-  // Raw data lives only in this in-memory database, which disappears when we finish.
+  // Raw data lives only in this in-memory database, which is gone when the run ends.
   const db = await openDatabase();
   try {
     await db.run(`ATTACH ${text(store)} AS clean`);
