@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Mini Clinical Data Platform: design, limits and AI log</title>
+<style>
+  @page { size: A4; margin: 9mm 12mm; }
+  body { font: 8.3pt/1.32 "Segoe UI", Arial, sans-serif; color: #14251f; margin: 0; }
+  h1 { font-size: 16pt; margin: 0; letter-spacing: -0.01em; }
+  h2 { font-size: 10pt; margin: 7pt 0 2pt; color: #0b5d4b; }
+  p { margin: 0 0 3pt; }
+  ul { margin: 0; padding-left: 11pt; }
+  li { margin-bottom: 1.6pt; }
+  .answer { border: 1px solid #cbd6d1; border-radius: 5px; padding: 6pt 9pt; margin: 6pt 0 2pt; }
+  .answer strong { font-size: 11pt; }
+  .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16pt; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { text-align: left; vertical-align: top; padding: 2pt 8pt 2pt 0; border-bottom: 1px solid #cbd6d1; }
+  th { font-weight: 600; }
+</style>
+<h1>Mini Clinical Data Platform</h1>
+<p>Dumroo Hackathon 2026, Problem 3. Code, setup and API details are in the repository README.</p>
+<div class="answer"><strong>Research answer: 66 patients.</strong> 215 patients started metformin. All were 18 or over and all have type 2 diabetes. 66 had an HbA1c above 5.7% on a later day. A second program that shares no code with the pipeline counts 66 from the original files. Tests from the same day are not counted, because the brief asks for a later day.</div>
+
+<div class="columns">
+<div>
+<h2>Design</h2>
+<ul>
+<li><b>One command</b> loads 1,891,032 rows, cleans them, removes identities, answers the question and checks it. Raw data stays in memory and is never saved.</li>
+<li><b>Every row gets a verdict.</b> Rejected and removed rows are logged with a reason. In this data, 1,249 exact repeats were removed and nothing else was dropped.</li>
+<li><b>Dates</b> use the calendar day as written, with no time zone change.</li>
+<li><b>Units:</b> globulin is labelled g/L but its values (2 to 3.5) only make sense as g/dL, so I fixed the label and kept the numbers. Unknown units are rejected.</li>
+<li><b>Blanks:</b> no end date means ongoing. No visit ID is fine, because the patient and date are still known. No value is rejected.</li>
+<li><b>Identities:</b> names, addresses and all ID numbers become made-up IDs from a keyed hash. ECG traces are dropped, because each is unique to one person.</li>
+<li><b>Date shifting (bonus):</b> each patient moves by a secret 1 to 365 days. Ages are saved before the shift, so nobody crosses an age limit because of a leap year. The answer stays 66.</li>
+<li><b>Time limits</b> such as "within 6 months" are counted in days. Months differ in length, so shifting the dates could change the answer.</li>
+<li><b>Queries are lists of filters, not code.</b> A person or an AI can only fill in filters, so there is no way to ask for a name.</li>
+</ul>
+<h2>Left out, and why</h2>
+<ul>
+<li><b>A live test of the Claude features:</b> they are built, but I had no API key. The rules and the scripted attacker were tested.</li>
+<li><b>Random noise on counts:</b> the brief needs an exact answer.</li>
+<li><b>User accounts:</b> shared history protects more than per-user limits.</li>
+<li><b>Hosted copy of the data:</b> the rules say not to upload it.</li>
+</ul>
+</div>
+<div>
+<h2>Several queries that together reveal one person</h2>
+<p>The brief asked for this in writing. I also built it. Every released count is an equation about groups of patients. Before answering, the guard adds the new count to all earlier ones and solves them the way an attacker would. If any adding and subtracting gives a group of 1 to 9 people, it refuses. History is shared by all users, because two people could pool answers.</p>
+<h2>My own features</h2>
+<p><b>Switch off a rule.</b> Turn off one cleaning rule and a made-up hospital runs again without it. Four rules change the answer from 25 to 26, and one lets a real name into the store. The idea comes from mutation testing, where programmers break their own code to see if anything notices.</p>
+<p><b>Attack mode.</b> An attacker tries to beat the guard live, by script or with Claude planning its own moves. A separate brute-force check then looks for leaks in what it learned. The idea comes from published work on automated privacy attacks (QuerySnout, 2022, and QueryCheetah, 2024).</p>
+<h2>Limits</h2>
+<ul>
+<li>A refusal is itself a small hint that a group is small.</li>
+<li>If everyone in a large group shares a trait, the count shows it.</li>
+<li>The guard cannot know what an attacker learned elsewhere.</li>
+<li>The clean store still holds shifted birth dates, sex and race for each made-up ID. It feeds the query system and is not meant to be shared.</li>
+<li>Refusals grow as more questions are answered, and after about 100 different answers each check takes around 2 seconds.</li>
+<li>Brand-name drugs need a lookup list. Unknown ones are flagged.</li>
+</ul>
+
+</div>
+</div>
+
+<h2>AI log</h2>
+<p>An AI coding assistant wrote most of the code, tests and documents, working from the problem statement and my decisions. It also searched for similar projects.</p>
+<table>
+<tr><th style="width:39%">What AI got wrong</th><th style="width:27%">How it was caught</th><th>What changed</th></tr>
+<tr><td>Removed 66 real prescriptions as duplicates. It compared only the columns being kept, so rows with different costs looked the same.</td><td>The total did not match an earlier count of repeats, which was zero.</td><td>Repeats are now compared on every column. A test covers it.</td></tr>
+<tr><td>The first privacy guard missed a leak: several tiny groups that add up to fewer than 10 people.</td><td>A test with 300 random question sessions.</td><td>Replaced with an exact check over all past answers.</td></tr>
+<tr><td>The same guard refused harmless questions about unrelated groups.</td><td>The attack demo was blocked too early.</td><td>It now refuses only what can really be calculated.</td></tr>
+<tr><td>The replacement tried so many useless combinations that it became slow and refused many safe questions after about 60 answers.</td><td>A stress test on the real data.</td><td>Useless combinations are skipped. Old and new versions agreed on 150,220 random cases.</td></tr>
+<tr><td>Diagnosis names went from the data files into the AI instructions unchecked, and AI-written notes were shown on the page.</td><td>Prompt injection tests with a fake AI under full attacker control.</td><td>Names are cleaned and must be shared by 10 patients. The AI can only pick from fixed messages.</td></tr>
+<tr><td>The answer could be refused on other data because one in-between step was too revealing. Questions with "or" were read as "and".</td><td>Tests taken from published lists (OWASP, OHDSI, csv-spectrum).</td><td>Only the unsafe step is hidden. If a word is not understood, no number is given.</td></tr>
+</table>
+<p style="margin-top:4pt"><b>Rejected:</b> letting AI write database queries (it could ask for anything), and dividing globulin by 10 to match its label (it would corrupt 12,773 correct results).</p>
+</html>
