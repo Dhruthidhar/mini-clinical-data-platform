@@ -1,0 +1,24 @@
+{
+  "answer": 66,
+  "independent": 66,
+  "patients": 3539,
+  "records": 1891032,
+  "steps": [
+    {
+      "label": "Started metformin",
+      "patients": 215
+    },
+    {
+      "label": "Aged 18 or over at that date",
+      "patients": 215
+    },
+    {
+      "label": "Has Type 2 diabetes",
+      "patients": 215
+    },
+    {
+      "label": "At least one HbA1c result > 5.7% after that date",
+      "patients": 66
+    }
+  ]
+}
