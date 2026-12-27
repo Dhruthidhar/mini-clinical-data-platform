@@ -35,5 +35,6 @@
     "tsx": "^4.23.16",
     "typescript": "^5",
     "vitest": "^5.1.2"
-  }
+  },
+  "description": "Answers questions about patient records with counts, never records."
 }
