@@ -7,7 +7,6 @@ import type { PipelineReport } from "../pipeline/run";
 import { QueryEngine, type Answer } from "../query/engine";
 import { RESEARCH_PLAN } from "../research/question";
 import { runAndCheck, type ResearchResult } from "../research/run-and-check";
-import { loadOnlineHistory, saveOnlineHistory } from "./online-history";
 
 /** The public website may only ever hold made-up patients. Vercel sets VERCEL on its servers. */
 const ONLINE = Boolean(process.env.VERCEL);
@@ -54,8 +53,7 @@ async function openPlatform(): Promise<QueryEngine> {
   const engine = await QueryEngine.open(STORE);
   await engine.ask(RESEARCH_PLAN); // released first, so later questions can never block it
   // Replay earlier answers, so restarting the server does not wipe the privacy history.
-  if (ONLINE) for (const plan of await loadOnlineHistory(ONLINE_HISTORY / 2)) await engine.ask(plan);
-  else if (existsSync(HISTORY)) for (const line of readFileSync(HISTORY, "utf8").split("\n").filter(Boolean)) await engine.ask(JSON.parse(line));
+  if (!ONLINE && existsSync(HISTORY)) for (const line of readFileSync(HISTORY, "utf8").split("\n").filter(Boolean)) await engine.ask(JSON.parse(line));
   return engine;
 }
 
@@ -65,10 +63,7 @@ export async function askPlatform(plan: unknown): Promise<Answer> {
   const engine = await platform();
   const before = engine.releasedCohorts().length;
   const answer = await engine.ask(plan);
-  if (answer.status === "answered" && engine.releasedCohorts().length > before) {
-    if (ONLINE) await saveOnlineHistory(answer.plan);
-    else appendFileSync(HISTORY, `${JSON.stringify(answer.plan)}\n`);
-  }
+  if (!ONLINE && answer.status === "answered" && engine.releasedCohorts().length > before) appendFileSync(HISTORY, `${JSON.stringify(answer.plan)}\n`);
   return answer;
 }
 
