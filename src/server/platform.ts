@@ -3,17 +3,11 @@ import { join, resolve } from "node:path";
 import type { PipelineReport } from "../pipeline/run";
 import { QueryEngine, type Answer } from "../query/engine";
 import { RESEARCH_PLAN } from "../research/question";
+import type { ResearchResult } from "../research/run-and-check";
 
 export const OUT_DIR = resolve(/* turbopackIgnore: true */ process.env.CLINICAL_OUT ?? "out");
 const STORE = join(OUT_DIR, "clinical.duckdb");
 const HISTORY = join(OUT_DIR, "released_queries.jsonl");
-
-export interface ResearchResult {
-  answer: number | null;
-  /** The second program's count. Null after a refusal, because then neither number may be shown. */
-  independent: number | null;
-  agrees: boolean;
-}
 
 // Next.js reloads modules while developing, so the open engine lives on globalThis.
 const shared = globalThis as unknown as { clinicalEngine?: Promise<QueryEngine>; openedVersion?: number };

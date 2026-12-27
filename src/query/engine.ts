@@ -126,8 +126,8 @@ export class QueryEngine {
     return { status: "answered", count: final.size, steps, plan };
   }
 
-  /** The group left after each filter. The last one is the answer. */
-  private async cohorts(plan: Plan): Promise<{ label: string; cohort: Set<string> }[]> {
+  /** The group left after each filter. The last one is the answer. For use inside the server only, never in a reply. */
+  async cohorts(plan: Plan): Promise<{ label: string; cohort: Set<string> }[]> {
     const params = new Params();
     const filters: { label: string; sql: string }[] = [];
     let from = "SELECT patient_key, NULL::DATE AS anchor_date, NULL::INTEGER AS age FROM patients";

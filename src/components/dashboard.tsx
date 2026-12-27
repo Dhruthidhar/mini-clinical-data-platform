@@ -7,6 +7,8 @@ const VIEWS = ["Overview", "Ask", "SQL", "Privacy attack", "Bad inputs", "Rule s
 export type View = (typeof VIEWS)[number];
 
 interface Props {
+  /** True when every patient is made up. */
+  madeUp: boolean;
   stats: { value: string; label: string }[];
   research: Research;
   tables: Record<string, readonly string[]>;
@@ -19,7 +21,7 @@ interface Props {
 
 const COLOURS = { yellow: "bg-yellow", cyan: "bg-cyan", white: "bg-white", pink: "bg-pink" };
 
-export function Dashboard({ stats, research, tables, cards, attack, badInputs, ruleSwitches, cleaning }: Props) {
+export function Dashboard({ madeUp, stats, research, tables, cards, attack, badInputs, ruleSwitches, cleaning }: Props) {
   const [view, setView] = useState<View>("Overview");
   const [sql, setSql] = useState(research.sql);
   const open = (next: View) => {
@@ -74,6 +76,7 @@ export function Dashboard({ stats, research, tables, cards, attack, badInputs, r
         </ul>
       </nav>
       <main className="min-w-0 px-4 py-6 sm:px-8 lg:py-8">
+        {madeUp && <p className="mb-6 rounded-lg bg-white px-4 py-2 font-medium text-black">Demo: every patient here is made up. Run the pipeline to use the real files.</p>}
         <dl className="grid grid-cols-2 gap-y-5 border-b border-line pb-6 md:grid-cols-4">
           {stats.map((stat) => (
             <div key={stat.label} className="flex flex-col-reverse justify-end border-l-2 border-white pl-3">

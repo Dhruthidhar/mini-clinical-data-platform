@@ -161,6 +161,8 @@ it("has at least one tested example of every cleaning rule", async () => {
     f.conditions.push("cut,off", `2009-01-05,,${id(999)},,1,x`, `2009-13-05,,${id(1)},,1,x`, `2999-01-05,,${id(1)},,1,x`, `1800-01-05,,${id(1)},,1,x`, `2016-01-05,,${id(601)},,1,x`);
     f.conditions.push(`2009-01-05,,${id(1)},,1,About First1 Last1`);
     f.medications.push(metformin(1, "2012-01-01", "Newbrand 28 Day Pack"));
+    f.patients.push(patientRow(602, "1910-05-01"));
+    f.conditions.push(`2009-01-05,,${id(602)},,1,x`);
     const day = "2012-01-01";
     f.observations.push(hba1cRow(1, day, ""), hba1cRow(1, day, "high"), hba1cRow(1, day, "7", "mg/dL"), hba1cRow(1, day, "71"), hba1cRow(1, day, "53", "mmol/mol"));
     f.observations.push(`${day},${id(1)},,10834-0,Globulin,2.7,g/L,numeric`, `${day},${id(1)},,1-1,Note,${"long ".repeat(60)},,text`);

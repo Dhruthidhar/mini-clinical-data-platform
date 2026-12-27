@@ -21,6 +21,7 @@ export const RULES = {
   unit_converted: ["changed", "Value converted to the standard unit."],
   unit_label_corrected: ["changed", "The unit label was wrong but the value was right, so only the label changed."],
   long_text_withheld: ["changed", "Long free text (such as an ECG trace) is unique to one person, so the text is dropped."],
+  age_grouped: ["changed", "Ages over 90 are stored as 90, because few people are that old."],
   identifier_in_text: ["changed", "The patient's own name, address or ID number was written inside a description, so it was cut out."],
   stop_before_start: ["changed", "The end date is before the start date, so the end date is blanked."],
   invalid_stop_date: ["changed", "The end date is unreadable, so it is blanked."],

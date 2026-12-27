@@ -43,6 +43,7 @@ next-env.d.ts
 # clinical data platform: secrets and generated data never leave this machine
 /.secrets/
 /out/
+/out-demo/
 /data/
 *.duckdb
 *.duckdb.wal

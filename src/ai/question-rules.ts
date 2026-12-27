@@ -26,8 +26,8 @@ const EVERYDAY_WORDS: [RegExp, CatalogItem["type"], string][] = [
 const FILLER = new Set(`how many number of count the a an all any and but also with who whom that their they them those these there is are was were be been
   have has had having patient patients people person women woman female females men man male males adult adults
   both whose at least one result results value values level levels test tests reading readings
-  when after before since start starts started starting begin began first date taking take takes took taken on
-  being diagnosed diagnosis prescribed prescription for later ever in`.split(/\s+/));
+  given when they start starts started starting begin began first date taking take takes took taken on
+  being diagnosed diagnosis prescribed prescription for ever in`.split(/\s+/));
 
 const NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 const DAYS_IN = { day: 1, week: 7, month: 365.25 / 12, year: 365.25 };
@@ -74,6 +74,8 @@ function findMentions(question: string, catalog: CatalogItem[]): Mention[] {
 }
 
 function readAge(q: string): { age: Plan["ageAtAnchor"]; text: string } {
+  const young = /\b(?:before|younger than) (?:the )?(?:age (?:of )?|turning )(\d{1,2})\b/i.exec(q);
+  if (young) return { age: { min: null, max: Number(young[1]) - 1 }, text: young[0] };
   const between = /\b(?:aged?|ages) (?:between )?(\d{1,2})\s*(?:-|to|and)\s*(\d{1,2})\b/i.exec(q);
   if (between) return { age: { min: Number(between[1]), max: Number(between[2]) }, text: between[0] };
   const min = /\baged? (?:at least |over )?(\d{1,2})(?: years)?(?: old)?(?: or (?:over|older|above)|\+)?|\b(\d{1,2}) years (?:old )?or (?:over|older)|\b(?:patients|people|those|women|men|females|males|adults) over (\d{1,2})\b/i.exec(q);
@@ -96,17 +98,23 @@ const COMPARISONS: [RegExp, ">" | ">=" | "<" | "<="][] = [
 
 export const planFromRules = (question: string, catalog: CatalogItem[]): Plan | null => readWithRules(question, catalog).plan;
 
-export function readWithRules(question: string, catalog: CatalogItem[]): { plan: Plan | null; notUnderstood: string[] } {
+/** Words that point at the event everything else is measured from, such as "after starting". */
+const BEFORE_ANCHOR = "(?:taking |their |a |an |the |first |being |diagnosed with |diagnosis of |starting |they |were |was |started )*$";
+const RELATION = new RegExp(`\\b(?:after|before|since|(?:day|week|month|year)s? (?:of|from)) ${BEFORE_ANCHOR}`, "i");
+const START = new RegExp(`\\b(?:start(?:ed|ing)?|began|first|when) ${BEFORE_ANCHOR}`, "i");
+const DIRECTION = /\b(after|afterwards|since|before)\b/i;
+
+export interface RulesReading {
+  plan: Plan | null;
+  notUnderstood: string[];
+  /** The same question with a word swapped for something that is in the data. */
+  suggestions: string[];
+}
+
+export function readWithRules(question: string, catalog: CatalogItem[]): RulesReading {
   const mentions = findMentions(question, catalog);
   const { age, text: ageText } = readAge(question);
-  const hasTiming = /\b(after|before|since|started|starting|when they)\b/i.test(question) || TIME_LIMIT.test(question);
-
-  let anchor: Mention | undefined;
-  if (age || hasTiming) {
-    const events = mentions.filter((m) => m.type !== "lab");
-    const started = events.find((m) => /\b(start(ed|ing)?|began|first|after|before|since|(day|week|month|year)s? (of|from))\s+(taking\s+|their\s+|a\s+|first\s+|being\s+|diagnosed\s+with\s+|diagnosis\s+of\s+)*$/i.test(question.slice(0, m.start)));
-    anchor = started ?? events.find((m) => m.type === "drug") ?? events[0];
-  }
+  const same = (a: Mention | undefined, b: Mention | undefined) => a?.type === b?.type && a?.value === b?.value;
 
   // Everything the rules use is blanked out here. Whatever is left was not understood.
   let unused = question.replace(ageText, (used) => " ".repeat(used.length));
@@ -114,24 +122,45 @@ export function readWithRules(question: string, catalog: CatalogItem[]): { plan:
     unused = unused.slice(0, start) + " ".repeat(length) + unused.slice(start + length);
   };
   for (const m of mentions) markUsed(m.start, m.end - m.start);
+  const unclear = new Set<string>();
+
+  // The anchor is the event that dates and ages are measured from.
+  const events = mentions.filter((m) => m.type !== "lab");
+  const textBefore = (m: Mention) => `${question.slice(0, m.start).replace(/\s+/g, " ").trimEnd()} `;
+  const anchor = events.find((m) => RELATION.test(textBefore(m))) ?? (age || /\b(start|began|when)/i.test(question) || TIME_LIMIT.test(question) || DIRECTION.test(question) ? events.find((m) => START.test(textBefore(m))) : undefined);
 
   const criteria: Criterion[] = [];
   mentions.forEach((m, i) => {
-    if (anchor && m.type === anchor.type && m.value === anchor.value) return;
-    if (criteria.some((c) => c.type === m.type && c.value === m.value)) return;
-    const before = question.slice(mentions[i - 1]?.end ?? 0, m.start);
+    if (same(m, anchor)) return;
+    const previousEnd = mentions[i - 1]?.end ?? 0;
+    const before = question.slice(previousEnd, m.start);
     const following = question.slice(m.end, mentions[i + 1]?.start ?? question.length);
+    if (criteria.some((c) => c.type === m.type && c.value === m.value)) {
+      unclear.add(question.slice(m.start, m.end).toLowerCase());
+      return;
+    }
     const negation = NEGATION.exec(before);
     if (negation) markUsed(m.start - before.length + negation.index, negation[0].length);
     const has = !negation;
-    const timing = anchor && /\b(after|since)\b/i.test(following) ? "after" : anchor && /\bbefore\b/i.test(following) ? "before" : "any";
-    const limit = anchor ? readTimeLimit(following) : null;
-    const time = limit ? { when: limit.when, withinDays: limit.withinDays } : { when: timing } as const;
-    if (limit) markUsed(m.end + limit.start, limit.length);
+
+    // Timing must point at the anchor. "After" something else is a different question.
+    const limit = readTimeLimit(following);
+    const word = limit ? null : DIRECTION.exec(following);
+    let time: { when: "any" | "before" | "after"; withinDays?: number } = { when: "any" };
+    if ((limit || word) && anchor && (i === mentions.length - 1 || same(mentions[i + 1], anchor))) {
+      time = limit ? { when: limit.when, withinDays: limit.withinDays } : { when: /before/i.test(word![0]) ? "before" : "after" };
+      if (limit) markUsed(m.end + limit.start, limit.length);
+      else markUsed(m.end + word!.index, word![0].length);
+      // We can check for a prescription after a date, not that it was the very first one.
+      if (m.type !== "lab" && time.when === "after" && /\b(start\w*|began|first)\b/i.test(before)) unclear.add("started");
+    }
+
     if (m.type !== "lab") {
       criteria.push({ type: m.type, value: m.value, has, ...time });
       return;
     }
+    // "First" or "latest" result is a different question from "at least one".
+    if (/\bfirst\s*$/i.test(before)) unclear.add("first");
     for (const [pattern, op] of COMPARISONS) {
       const match = pattern.exec(following);
       if (!match) continue;
@@ -140,17 +169,48 @@ export function readWithRules(question: string, catalog: CatalogItem[]): { plan:
       const unitText = [unit, "%"].find((u) => u && after.trimStart().toLowerCase().startsWith(u.toLowerCase()) && (u !== "%" || unit === "%"));
       markUsed(m.end + match.index, match[0].length + (unitText ? after.length - after.trimStart().length + unitText.length : 0));
       criteria.push({ type: "lab", value: m.value, op, threshold: Number(match[1]), has, ...time });
-      break;
+      return;
     }
+    unclear.add(`${question.slice(m.start, m.end)} without a limit`);
   });
   if (/\b(women|woman|females?)\b/i.test(question)) criteria.push({ type: "sex", value: "F" });
   else if (/\b(men|man|males?)\b/i.test(question)) criteria.push({ type: "sex", value: "M" });
 
-  const words = unused.match(/[\p{L}\p{N}][\p{L}\p{N}'’.-]*/gu) ?? [];
-  const notUnderstood = [...new Set(words.map((w) => w.toLowerCase().replace(/[.'’-]+$/, "")))].filter((w) => !FILLER.has(w));
-  // A lab test without a limit, or an age with nothing to measure it from, is also not usable.
-  const labWithoutLimit = mentions.some((m) => m.type === "lab" && !criteria.some((c) => c.type === "lab" && c.value === m.value));
-  if (notUnderstood.length > 0 || labWithoutLimit || (age && !anchor) || (!anchor && criteria.length === 0)) return { plan: null, notUnderstood };
-  const plan: Plan = { anchor: anchor ? { type: anchor.type as "condition" | "drug", value: anchor.value } : null, ageAtAnchor: age, criteria };
-  return { plan, notUnderstood: [] };
+  if (age) {
+    // Age needs a moment. "Aged 65 with diabetes" could mean now, or when it was diagnosed.
+    const when = /\bwhen\b/i.exec(question);
+    if (!anchor || (when && !same(mentions.find((m) => m.start > when.index), anchor))) unclear.add(`${ageText || "adults"} at what moment`);
+  }
+
+  const words = [...unused.matchAll(/[\p{L}\p{N}][\p{L}\p{N}'’.-]*/gu)].map((m) => ({ text: m[0].replace(/[.'’-]+$/, ""), start: m.index }));
+  const strange = words.filter((w) => !FILLER.has(w.text.toLowerCase()));
+  for (const w of strange) unclear.add(w.text.toLowerCase());
+  if (unclear.size > 0 || (!anchor && criteria.length === 0)) return { plan: null, notUnderstood: [...unclear], suggestions: suggest(question, strange, catalog) };
+  return {
+    plan: { anchor: anchor ? { type: anchor.type as "condition" | "drug", value: anchor.value } : null, ageAtAnchor: age, criteria },
+    notUnderstood: [], suggestions: [],
+  };
+}
+
+/** Everyday words for groups of items, and words to look for in the data's own names. */
+const FAMILIES: Record<string, RegExp> = {
+  cancer: /cancer|carcinoma|malignant/i, statin: /statin$/i, statins: /statin$/i, opioid: /codone|morphine|meperidine/i, opioids: /codone|morphine|meperidine/i,
+};
+
+/** Offers the closest items in the data instead of guessing which one was meant. */
+function suggest(question: string, strange: { text: string; start: number }[], catalog: CatalogItem[]): string[] {
+  for (let from = 0; from < strange.length; from++) {
+    // Try the longest run of neighbouring words first, such as "chronic kidney disease".
+    for (let to = Math.min(strange.length, from + 4); to > from; to--) {
+      const run = strange.slice(from, to);
+      const [start, end] = [run[0].start, run[run.length - 1].start + run[run.length - 1].text.length];
+      const phrase = question.slice(start, end);
+      if (/[^\p{L}\s'-]/u.test(phrase) || phrase.length < 4) continue;
+      const parts = phrase.toLowerCase().split(/\s+/);
+      const family = FAMILIES[phrase.toLowerCase()];
+      const found = catalog.filter((c) => c.type !== "lab" && (family ? family.test(c.label) : parts.every((p) => new RegExp(`(?<!\\p{L})${escape(p)}`, "iu").test(c.label))));
+      if (found.length > 0) return found.slice(0, 4).map((c) => question.slice(0, start) + shortLabel(c.label) + question.slice(end));
+    }
+  }
+  return [];
 }

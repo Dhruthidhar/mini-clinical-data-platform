@@ -12,7 +12,9 @@
     "attack": "tsx src/cli/attack.ts",
     "test": "vitest run",
     "typecheck": "next typegen && tsc --noEmit",
-    "switch-off": "tsx src/cli/switch-off.ts"
+    "switch-off": "tsx src/cli/switch-off.ts",
+    "measure-guard": "tsx src/cli/measure-guard.ts",
+    "demo": "tsx src/cli/demo.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",

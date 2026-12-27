@@ -6,9 +6,18 @@ Turns four raw patient files into one clean, private store, then answers researc
 
 ![The dashboard, with the research answer of 66 patients](docs/screenshot.png)
 
-## Run it
+## Try it in a minute, without the data
 
-You need Node.js 22 or newer. The data is not in this repository, so download it from the link in the problem statement and unzip it.
+```
+npm install
+npm run demo
+```
+
+This opens the site at http://localhost:3000 with 900 made-up patients. The answer there is 64, and every page works. You need Node.js 22 or newer.
+
+## Run it on the real files
+
+The data is not in this repository, so download it from the link in the problem statement and unzip it.
 
 ```
 npm install
@@ -16,13 +25,14 @@ npm run pipeline -- --data path/to/coherent-clinical-data-csv
 npm run dev
 ```
 
-The second command does everything: load, clean, remove identities, answer the question and check the answer. It takes about 10 to 20 seconds and works on any folder with the same four files. The third opens the demo at http://localhost:3000.
+The second command does everything: load, clean, remove identities, answer the question and check the answer. It takes about 10 to 35 seconds and works on any folder with the same four files. The third opens the demo at http://localhost:3000.
 
 | Command | What it does |
 |---|---|
 | `npm run bad-inputs` | Feeds bad rows and hostile queries to the real pipeline and shows each response |
 | `npm run switch-off` | Switches off one cleaning rule at a time and shows what goes wrong without it |
 | `npm run attack` | Tries known privacy attacks on the query system. Add `-- --claude` to let Claude plan its own |
+| `npm run measure-guard` | Compares the privacy guard with the basic "refuse under 10" rule on your data. Takes under a minute |
 | `npm test` | Runs the automated tests. They use made-up data, so no download is needed |
 
 Options for the pipeline: `--out <folder>` changes where results go (default `out`), and `--no-date-shift` turns date shifting off so you can see that the answer stays the same.
@@ -31,20 +41,29 @@ Claude is optional. Set `ANTHROPIC_API_KEY` in `.env.local` to let Claude read q
 
 ## How it works
 
-```
-4 CSV files -> load -> judge each row -> clean units, drugs, dates -> made-up IDs, shifted dates -> clinical.duckdb
-                          |                                                                              |
-                   rejected_rows.csv                                       question -> plan -> count -> privacy guard -> answer
-```
+![Pipeline diagram: four CSV files are loaded, checked, cleaned and stripped of identity into a clean store. Questions become a plan, patients are counted, and a privacy guard decides whether the count is released](docs/pipeline.svg)
 
 | Folder | What is in it |
 |---|---|
-| `src/pipeline` | Loading, cleaning rules, lab units, drug names, made-up IDs |
+| `src/pipeline` | One file per step: `ingest.ts`, `patients.ts`, `privacy.ts`, `events.ts`. `run.ts` runs them in order |
 | `src/query` | The plan format, the SQL reader, the counting engine and the privacy guard |
-| `src/research` | The research question and the independent check |
+| `src/research` | The research question, the independent check and the comparison of both answers |
 | `src/ai` | Reading plain-English questions, and attack mode |
-| `src/demo` | The made-up hospital, the bad inputs and the rule switches |
+| `src/demo` | The made-up hospitals, the bad inputs and the rule switches |
 | `src/app`, `src/components`, `src/server` | The API and the demo page |
+
+## Does it work?
+
+| Claim | Test | Result |
+|---|---|---|
+| The answer is right | A second program, sharing no code, counts from the original files | Both say 66 |
+| It works on other patients | The patients split into three separate hospitals | 27 + 21 + 18 = 66 |
+| Shifting dates changes nothing | Run with date shifting on and off | 66 both times |
+| Few details are kept | Count patients who are unique by birth date, sex, race and ethnicity, then by what is stored now: birth year and sex | 3,374 before, 1 now |
+| No identity is left | Search the finished store for every original name, address and ID number | 0 in 246,682 values |
+| Combined answers stay private | 150 sessions of 6 overlapping questions, then a separate search for groups under 10 | 86 sessions leak with the basic rule, 0 with the guard |
+| The SQL box counts correctly | 219 random questions, with their SQL also run on a normal database | 219 match |
+| Bad input is handled | 15 bad inputs | 15 handled |
 
 ## Cleaning rules and rows affected
 
@@ -59,13 +78,16 @@ Claude is optional. Set `ANTHROPIC_API_KEY` in `.env.local` to let Claude read q
 |---|---|---|---|
 | Two different patients share an SSN. We join on patient ID only. | patients | kept and flagged | 14 |
 | Every field matches an earlier row. The first copy is kept. | observations | removed | 1,249 |
+| Ages over 90 are stored as 90, because few people are that old. | conditions | changed | 1,602 |
 | A blank end date means the condition or drug is ongoing. | conditions | kept and flagged | 22,007 |
 | Timestamp cut to its calendar date, exactly as written (no time zone shift). | medications | changed | 371,210 |
+| Ages over 90 are stored as 90, because few people are that old. | medications | changed | 39,426 |
 | Dated after death. Mostly death certificates, so the row is kept. | medications | kept and flagged | 141 |
 | A blank end date means the condition or drug is ongoing. | medications | kept and flagged | 11,819 |
 | The end date is before the start date, so the end date is blanked. | medications | changed | 70 |
 | Timestamp cut to its calendar date, exactly as written (no time zone shift). | observations | changed | 1,479,160 |
 | No visit ID. The record still has a patient and a date. | observations | kept and flagged | 69,531 |
+| Ages over 90 are stored as 90, because few people are that old. | observations | changed | 205,710 |
 | Dated after death. Mostly death certificates, so the row is kept. | observations | kept and flagged | 2,081 |
 | Drug text replaced by its generic ingredients. | medications | changed | 371,210 |
 | Same unit written differently, such as [iU]/L and U/L. | observations | changed | 30 |
@@ -111,6 +133,10 @@ These rules found nothing in this data. They are there for other folders, and th
 
 The anchor is the event that dates and ages are measured from: the first time a patient had that drug or condition. `after` and `before` mean a different calendar day. Add `"withinDays": 183` next to either one for a time limit. Limits are in days because months differ in length, so after date shifting "6 months" could end on a different day. The reply is a count with the patients left after each filter, or `null` for a step that would reveal a small group (200), a refusal (403) or an explanation of what is wrong with the plan (400). `POST /api/ask` takes `{ "question": "..." }` instead. `POST /api/sql` takes `{ "sql": "..." }`. `GET /api/catalog` lists every diagnosis, drug and lab test you can ask about.
 
+### Asking in English
+
+The fixed rules would rather give no number than a wrong one. Every word must be understood, and words such as "after" must point at a known event. If something is unclear, the reply says which words and suggests the closest questions the data can answer.
+
 ### Asking in SQL
 
 The SQL page accepts normal SQL that counts patients:
@@ -130,7 +156,7 @@ Every plain-English answer also shows its SQL. The tests run that SQL on a real 
 
 | File | Who it is for |
 |---|---|
-| `out/clinical.duckdb` | The clean store. No original identifiers |
+| `out/clinical.duckdb` | The clean store. No original identifiers, but keep it private: a full medical history can still be unique |
 | `out/report.json` | Rows touched by each rule, and the leak check |
 | `out/rejected_rows.csv` | Data owner only. Row numbers point back to the original files |
 | `out/released_queries.jsonl` | Past answered queries, so a restart does not reset the privacy checks. Delete it to start over |

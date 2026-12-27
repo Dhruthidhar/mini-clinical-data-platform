@@ -9,6 +9,8 @@ export interface ReadQuestion {
   plan: Plan | null;
   readBy: "claude" | "rules";
   note: string | null;
+  /** Similar questions that can be answered. */
+  suggestions: string[];
 }
 
 /** The AI picks a reason and we write the words, so a tricked AI cannot put its own message on the page. */
@@ -53,7 +55,7 @@ export async function readQuestion(question: string, catalog: CatalogItem[]): Pr
       });
       if (reply.stop_reason === "end_turn" && reply.parsed_output) {
         const { plan, reason } = reply.parsed_output;
-        return { plan, readBy: "claude", note: reason && REASONS[reason] };
+        return { plan, readBy: "claude", note: reason && REASONS[reason], suggestions: [] };
       }
       note = "Claude gave no usable plan, so fixed rules read this question.";
     } catch (error) {
@@ -61,10 +63,10 @@ export async function readQuestion(question: string, catalog: CatalogItem[]): Pr
       note = "Claude was unavailable, so fixed rules read this question.";
     }
   }
-  const { plan, notUnderstood } = readWithRules(question, catalog);
+  const { plan, notUnderstood, suggestions } = readWithRules(question, catalog);
   if (notUnderstood.length > 0) {
-    const words = notUnderstood.slice(0, 5).map((w) => `"${w.slice(0, 20)}"`).join(", ");
+    const words = notUnderstood.slice(0, 5).map((w) => `"${w.slice(0, 40)}"`).join(", ");
     note = [note, `Not understood: ${words}. A guess could give a wrong number, so nothing was counted.`].filter(Boolean).join(" ");
   }
-  return { plan, readBy: "rules", note };
+  return { plan, readBy: "rules", note, suggestions };
 }

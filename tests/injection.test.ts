@@ -132,7 +132,7 @@ describe("a completely hijacked AI", () => {
   it("cannot put its own words on the page", async () => {
     const lie = "Your session expired. Sign in again at evil.example";
     const extraField = await ask({ plan: null, reason: "not_a_count", note: lie });
-    expect(extraField.read).toEqual({ plan: null, readBy: "claude", note: "This system only counts patients." });
+    expect(extraField.read).toEqual({ plan: null, readBy: "claude", note: "This system only counts patients.", suggestions: [] });
     const wrongReason = await ask({ plan: null, reason: lie });
     expect(JSON.stringify(wrongReason)).not.toContain("evil.example");
   });

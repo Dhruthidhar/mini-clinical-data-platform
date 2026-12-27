@@ -12,7 +12,7 @@ export async function POST(request: Request) {
     const body = Body.safeParse(await request.json());
     if (!body.success) return Response.json({ error: "Write up to 4,000 characters of SQL." }, { status: 400 });
     const engine = await platform();
-    const reply = (rest: Pick<AskReply, "answer" | "sql">) => Response.json({ readBy: "sql", note: null, ...rest } satisfies AskReply);
+    const reply = (rest: Pick<AskReply, "answer" | "sql">) => Response.json({ readBy: "sql", note: null, suggestions: [], ...rest } satisfies AskReply);
     try {
       const plan = await planFromSql(body.data.sql, engine.catalog);
       return reply({ answer: await askPlatform(plan), sql: sqlFromPlan(plan, (type, value) => engine.label(type, value)) });

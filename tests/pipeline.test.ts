@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runBadInputs } from "../src/demo/bad-inputs";
-import { hba1cRow, id, KNOWN_ANSWER, madeUpFiles, writeFiles } from "../src/demo/made-up-data";
+import { hba1cRow, id, KNOWN_ANSWER, madeUpFiles, patientRow, writeFiles } from "../src/demo/made-up-data";
 import { openDatabase, rows } from "../src/pipeline/db";
 import { runPipeline } from "../src/pipeline/run";
 import { QueryEngine } from "../src/query/engine";
@@ -35,6 +35,9 @@ async function answer(out: string) {
 
 beforeAll(async () => {
   const files = madeUpFiles();
+  files.patients[0] = files.patients[0].replace("-05-01,,", "-05-01,2015-06-01,");
+  files.patients.push(patientRow(90, "1912-05-01"));
+  files.conditions.push(`2009-01-05,,${id(90)},,1,Old`);
   files.observations.push(`2011-05-01T08:00:00Z,${id(3)},,10834-0,Globulin,2.7,g/L,numeric`);
   files.observations.push(`2011-05-01T08:00:00Z,${id(3)},,10834-0,Globulin,27,g/L,numeric`);
   files.observations.push(`2011-05-01T08:00:00Z,${id(3)},,29303009,ECG,"${"0.01 -0.02 ".repeat(50)}",,text`);
@@ -66,17 +69,31 @@ describe("pipeline", () => {
     }
   });
 
-  it("moves all of one patient's dates by the same amount, and never by zero", async () => {
-    const sql = `SELECT p.patient_key AS k, p.birth_date::VARCHAR AS b, min(m.start_date)::VARCHAR AS m, min(o.taken_date)::VARCHAR AS o
-      FROM patients p JOIN medications m USING (patient_key) JOIN observations o USING (patient_key) GROUP BY ALL ORDER BY k`;
-    type Dates = { k: string; b: string; m: string; o: string };
+  it("moves all of one patient's dates by the same amount across all four files, and never by zero", async () => {
+    const sql = `SELECT p.patient_key AS k, p.death_date::VARCHAR AS d, min(c.start_date)::VARCHAR AS c, min(m.start_date)::VARCHAR AS m, min(o.taken_date)::VARCHAR AS o
+      FROM patients p JOIN conditions c USING (patient_key) JOIN medications m USING (patient_key) JOIN observations o USING (patient_key) GROUP BY ALL ORDER BY k`;
+    type Dates = { k: string; d: string | null; c: string; m: string; o: string };
     const [before, after] = [await read<Dates>("plain", sql), await read<Dates>("shifted", sql)];
     const days = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 86_400_000;
+    let deaths = 0;
     before.forEach((row, i) => {
-      const moved = days(row.b, after[i].b);
+      const moved = days(row.c, after[i].c);
       expect(moved).not.toBe(0);
       expect([days(row.m, after[i].m), days(row.o, after[i].o)]).toEqual([moved, moved]);
+      if (!row.d) return;
+      deaths++;
+      expect(days(row.d, after[i].d!)).toBe(moved);
     });
+    expect(deaths).toBe(1);
+  });
+
+  it("keeps only what questions need about a patient", async () => {
+    const [patient] = await read<Record<string, unknown>>("shifted", "SELECT * FROM patients LIMIT 1");
+    expect(Object.keys(patient)).toEqual(["patient_key", "name_id", "address_id", "ssn_id", "drivers_id", "passport_id", "birth_year", "death_date", "sex"]);
+  });
+
+  it("does not show how far over 90 someone is", async () => {
+    expect(await read("shifted", "SELECT c.age::INTEGER AS age, p.birth_year FROM conditions c JOIN patients p USING (patient_key) WHERE c.code = '1'")).toEqual([{ age: 90, birth_year: null }]);
   });
 
   it("corrects a wrong globulin label but converts a real one", async () => {

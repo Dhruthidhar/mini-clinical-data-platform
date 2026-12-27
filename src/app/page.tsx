@@ -38,16 +38,18 @@ async function Platform() {
   const total = (part: "read" | "removed" | "rejected") => report.files.reduce((sum, f) => sum + f[part], 0);
   const number = (n: number) => n.toLocaleString("en");
   const patients = engine.totalPatients;
+  const research = readResearch();
 
   return (
     <Dashboard
+      madeUp={research?.madeUp ?? false}
       stats={[
         { value: number(total("read")), label: "Records read" },
         { value: patients === null ? "Under 10" : number(patients), label: "Patients" },
         { value: number(total("removed") + total("rejected")), label: "Rows removed, all logged" },
         { value: number(report.leakCheck.identifiersFound), label: "Real names or IDs left" },
       ]}
-      research={{ question: QUESTION, sql: sqlFromPlan(RESEARCH_PLAN, (type, value) => engine.label(type, value)), independent: readResearch()?.independent ?? null }}
+      research={{ question: QUESTION, sql: sqlFromPlan(RESEARCH_PLAN, (type, value) => engine.label(type, value)), independent: research?.independent ?? null }}
       tables={{ ...TABLES, conditions: [...TABLES.conditions, "age"], medications: [...TABLES.medications, "age"] }}
       cards={[
         {

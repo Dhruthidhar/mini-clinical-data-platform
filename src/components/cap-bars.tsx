@@ -17,7 +17,7 @@ export function CapBars({ bars }: { bars: Bar[] }) {
             <div key={i}>
               <div className="absolute right-0 border-t border-dashed border-black/70" style={{ left: `${(i / bars.length) * 100}%`, bottom: `${height(bar)}%` }} />
               <div className="absolute bottom-0 border-t-[6px] border-black bg-black/15" style={{ left: `${(i / bars.length) * 100}%`, width: `calc(${100 / bars.length}% - 2px)`, height: `${height(bar)}%` }}>
-                <span className={`absolute inset-x-0 text-center text-sm font-semibold tabular-nums ${height(bar) < 25 ? "bottom-full mb-2" : "top-1.5"}`}>{compact(bar)}</span>
+                <span className={`absolute left-1/2 z-10 -translate-x-1/2 px-1 text-sm font-semibold tabular-nums ${height(bar) < 25 ? "bottom-full mb-2 bg-(--card)" : "top-1.5"}`}>{compact(bar)}</span>
               </div>
             </div>
           ))}
