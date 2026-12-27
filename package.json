@@ -14,8 +14,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "switch-off": "tsx src/cli/switch-off.ts",
     "measure-guard": "tsx src/cli/measure-guard.ts",
-    "demo": "tsx src/cli/demo.ts",
-    "publish-result": "tsx src/cli/publish-result.ts"
+    "demo": "tsx src/cli/demo.ts"
   },
   "dependencies": {
     "@duckdb/node-api": "^2.0.1-r.2",

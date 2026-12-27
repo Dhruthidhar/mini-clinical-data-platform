@@ -37,8 +37,6 @@ export interface Research {
   question: string;
   sql: string;
   independent: number | null;
-  /** The saved answer from the real files, when the patients here are made up. */
-  realAnswer: number | null;
 }
 
 export function AskQuestion({ research, patients, openSql }: { research: Research; patients: number | null; openSql: (sql: string) => void }) {
@@ -138,28 +136,19 @@ function Result({ reply, round, error, research, patients, openSql, tryQuestion 
   }
   const { answer, sql, readBy, note, suggestions } = reply;
   const answered = answer.status === "answered";
-  const madeUp = research.realAnswer !== null;
-  // The saved answer belongs to the research question only, so no other question shows it.
-  const savedAnswer = sql === research.sql ? research.realAnswer : null;
 
   return (
     <div aria-live="polite" className="min-w-0 space-y-4">
       <div className={`card ${answered ? "bg-yellow" : answer.status === "refused" ? "bg-pink" : "bg-white"}`}>
         {answered ? (
           <>
-            {savedAnswer !== null && (
-              <div className="mb-5 border-b-2 border-black pb-5">
-                <p className="text-7xl font-semibold tabular-nums tracking-tight">{savedAnswer.toLocaleString("en")}</p>
-                <p className="mt-1 font-semibold">patients in the real files (saved result)</p>
-              </div>
-            )}
-            <p className={`${savedAnswer === null ? "text-7xl" : "text-4xl"} font-semibold tabular-nums tracking-tight`}>{answer.count.toLocaleString("en")}</p>
-            <p className="mt-1">{madeUp ? "made-up patients in this demo, counted just now" : "patients"}</p>
+            <p className="text-7xl font-semibold tabular-nums tracking-tight">{answer.count.toLocaleString("en")}</p>
+            <p className="mt-1">patients</p>
             {patients !== null && <div className="mt-4"><Crowd key={round} total={patients} steps={bars} tone="card" className="h-32" /></div>}
             <CapBars key={`bars-${round}`} bars={bars} />
             {sql === research.sql && research.independent !== null && (
               <p className="mt-3 border-t-2 border-black pt-3 text-sm font-medium">
-                {research.independent === answer.count ? "Checked." : "Does not match."} A second program, sharing no code with this one, counted {research.independent} from the {madeUp ? "same made-up" : "original"} files.
+                {research.independent === answer.count ? "Checked." : "Does not match."} A second program, sharing no code with this one, counted {research.independent} from the original files.
               </p>
             )}
           </>

@@ -9,10 +9,8 @@ import { KNOWN_ANSWER } from "@/demo/made-up-data";
 import { SWITCHES } from "@/demo/switch-off";
 import type { PipelineReport } from "@/pipeline/run";
 import { sqlFromPlan, TABLES } from "@/query/sql";
-import type { PublishedResult } from "@/research/published-result";
 import { QUESTION, RESEARCH_PLAN } from "@/research/question";
 import { askPlatform, platform, prepare, readReport, readResearch } from "@/server/platform";
-import realFiles from "../../results/real-files.json";
 
 export default function Home() {
   return (
@@ -41,34 +39,30 @@ async function Platform() {
   const number = (n: number) => n.toLocaleString("en");
   const patients = engine.totalPatients;
   const research = readResearch();
-  // The demo has made-up patients, so it also shows the saved answer from the real files.
-  const published: PublishedResult | null = research?.madeUp ? realFiles : null;
-  const steps = published?.steps ?? (answer.status === "answered" ? answer.steps : []);
-  const bars = steps.map((s) => ({ label: s.label, value: s.patients }));
 
   return (
     <Dashboard
-      demo={published && { answer: published.answer, patients }}
+      madeUp={research?.madeUp ?? false}
       patients={patients}
-      crowd={{ total: published?.patients ?? patients, steps: bars }}
+      steps={answer.status === "answered" ? answer.steps.map((s) => ({ label: s.label, value: s.patients })) : []}
       stats={[
-        { value: number(total("read")), label: published ? "Records in this demo" : "Records read" },
-        { value: patients === null ? "Under 10" : number(patients), label: published ? "Patients in this demo" : "Patients" },
+        { value: number(total("read")), label: "Records read" },
+        { value: patients === null ? "Under 10" : number(patients), label: "Patients" },
         { value: number(total("removed") + total("rejected")), label: "Rows removed, all logged" },
         { value: number(report.leakCheck.identifiersFound), label: "Real names or IDs left" },
       ]}
-      research={{ question: QUESTION, sql: sqlFromPlan(RESEARCH_PLAN, (type, value) => engine.label(type, value)), independent: research?.independent ?? null, realAnswer: published?.answer ?? null }}
+      research={{ question: QUESTION, sql: sqlFromPlan(RESEARCH_PLAN, (type, value) => engine.label(type, value)), independent: research?.independent ?? null }}
       tables={{ ...TABLES, conditions: [...TABLES.conditions, "age"], medications: [...TABLES.medications, "age"] }}
       cards={[
         {
-          title: "Research answer", note: published ? "Saved result from the real files" : "High HbA1c after starting metformin", colour: "yellow", opens: "Ask",
-          body: published || answer.status === "answered" ? <CapBars bars={bars} /> : <p className="mt-5 text-lg font-medium">{answer.message}</p>,
+          title: "Research answer", note: "High HbA1c after starting metformin", colour: "yellow", opens: "Ask",
+          body: answer.status === "answered" ? <CapBars bars={answer.steps.map((s) => ({ label: s.label, value: s.patients }))} /> : <p className="mt-5 text-lg font-medium">{answer.message}</p>,
         },
         {
-          title: "Records by file", note: published ? "Rows read in this demo" : "Rows read", colour: "cyan", opens: "Cleaning",
+          title: "Records by file", note: "Rows read", colour: "cyan", opens: "Cleaning",
           body: <CapBars bars={[...report.files].sort((a, b) => b.read - a.read).map((f) => ({ label: `${f.file}.csv`, value: f.read }))} />,
         },
-        { title: "Largest fixes", note: published ? "Rows changed in this demo" : "Rows changed by cleaning", colour: "white", opens: "Rule switches", body: <CapBars bars={largestFixes(report)} /> },
+        { title: "Largest fixes", note: "Rows changed by cleaning", colour: "white", opens: "Rule switches", body: <CapBars bars={largestFixes(report)} /> },
         {
           title: "Privacy", note: "What stays hidden", colour: "pink", opens: "Privacy attack",
           body: (
