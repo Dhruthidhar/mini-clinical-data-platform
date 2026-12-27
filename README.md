@@ -41,6 +41,10 @@ The second command does everything: load, clean, remove identities, answer the q
 
 Options for the pipeline: `--out <folder>` changes where results go (default `out`), and `--no-date-shift` turns date shifting off so you can see that the answer stays the same.
 
+## Tech stack
+
+TypeScript, Next.js, React, Tailwind CSS, DuckDB, Zod and Vitest. The live demo runs on Vercel, with Supabase for its question history.
+
 ## How it works
 
 ![Pipeline diagram: four CSV files are loaded, checked, cleaned and stripped of identity into a clean store. Questions become a plan, patients are counted, and a privacy guard decides whether the count is released](docs/pipeline.svg)
