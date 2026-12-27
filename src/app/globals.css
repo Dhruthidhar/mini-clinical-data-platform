@@ -1,46 +1,58 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-manrope);
   --font-mono: var(--font-geist-mono);
 }
 
 @theme {
-  --color-paper: #eef2f0;
-  --color-ink: #14251f;
-  --color-muted: #52635c;
-  --color-line: #cbd6d1;
-  --color-accent: #0b5d4b;
-  --color-ok: #0b6b3a;
-  --color-stop: #a8321a;
+  --color-panel: #1c1c1c;
+  --color-line: #333333;
+  --color-muted: #a8a8a8;
+  --color-yellow: #ffe97a;
+  --color-cyan: #5ee7e3;
+  --color-pink: #ff6b88;
+}
+
+:root {
+  color-scheme: dark;
 }
 
 body {
-  background: var(--color-paper);
-  color: var(--color-ink);
+  background: #000;
+  color: #fff;
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--color-yellow);
   outline-offset: 2px;
 }
 
 @layer components {
   .button,
   .button-quiet {
-    @apply cursor-pointer rounded-lg px-5 py-2.5 font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+    @apply cursor-pointer rounded-lg px-5 py-2.5 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
   }
   .button {
-    @apply bg-accent text-white enabled:hover:bg-ink;
+    @apply bg-white text-black enabled:hover:bg-yellow;
   }
   .button-quiet {
-    @apply border border-line bg-white enabled:hover:border-accent;
+    @apply border border-line enabled:hover:border-white;
+  }
+  .card {
+    @apply rounded-2xl p-5 text-black;
+  }
+  .panel {
+    @apply rounded-2xl bg-panel p-5;
+  }
+  .field {
+    @apply w-full resize-y rounded-2xl border border-line bg-panel p-4;
   }
   .data-table {
     @apply w-full border-collapse text-left;
   }
   .data-table th {
-    @apply border-b border-ink/30 py-2 pr-6 text-sm font-medium text-muted;
+    @apply border-b border-white/60 py-2 pr-6 text-sm font-medium text-muted;
   }
   .data-table td {
     @apply border-b border-line py-3 pr-6 align-top;
@@ -48,4 +60,8 @@ body {
   .data-table .number {
     @apply pr-0 pl-6 text-right tabular-nums;
   }
+}
+
+button {
+  cursor: pointer;
 }

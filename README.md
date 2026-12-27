@@ -4,6 +4,8 @@ Turns four raw patient files into one clean, private store, then answers researc
 
 **Research answer: 66 patients.** A second program that shares no code with the pipeline reads the original files and gets the same number.
 
+![The dashboard, with the research answer of 66 patients](docs/screenshot.png)
+
 ## Run it
 
 You need Node.js 22 or newer. The data is not in this repository, so download it from the link in the problem statement and unzip it.
@@ -38,7 +40,7 @@ Claude is optional. Set `ANTHROPIC_API_KEY` in `.env.local` to let Claude read q
 | Folder | What is in it |
 |---|---|
 | `src/pipeline` | Loading, cleaning rules, lab units, drug names, made-up IDs |
-| `src/query` | The plan format, the counting engine and the privacy guard |
+| `src/query` | The plan format, the SQL reader, the counting engine and the privacy guard |
 | `src/research` | The research question and the independent check |
 | `src/ai` | Reading plain-English questions, and attack mode |
 | `src/demo` | The made-up hospital, the bad inputs and the rule switches |
@@ -107,7 +109,22 @@ These rules found nothing in this data. They are there for other folders, and th
 }
 ```
 
-The anchor is the event that dates and ages are measured from: the first time a patient had that drug or condition. `after` and `before` mean a different calendar day. Add `"withinDays": 183` next to either one for a time limit. Limits are in days because months differ in length, so after date shifting "6 months" could end on a different day. The reply is a count with the patients left after each filter, or `null` for a step that would reveal a small group (200), a refusal (403) or an explanation of what is wrong with the plan (400). `POST /api/ask` takes `{ "question": "..." }` instead. `GET /api/catalog` lists every diagnosis, drug and lab test you can ask about.
+The anchor is the event that dates and ages are measured from: the first time a patient had that drug or condition. `after` and `before` mean a different calendar day. Add `"withinDays": 183` next to either one for a time limit. Limits are in days because months differ in length, so after date shifting "6 months" could end on a different day. The reply is a count with the patients left after each filter, or `null` for a step that would reveal a small group (200), a refusal (403) or an explanation of what is wrong with the plan (400). `POST /api/ask` takes `{ "question": "..." }` instead. `POST /api/sql` takes `{ "sql": "..." }`. `GET /api/catalog` lists every diagnosis, drug and lab test you can ask about.
+
+### Asking in SQL
+
+The SQL page accepts normal SQL that counts patients:
+
+```sql
+SELECT COUNT(DISTINCT p.patient_key)
+FROM patients p
+JOIN conditions c ON c.patient_key = p.patient_key
+WHERE p.sex = 'F' AND c.description = 'Hypertension'
+```
+
+**The SQL is never run on the data.** DuckDB's parser describes it as a tree, in an empty database with no access to files. An allow-list turns that tree into the same plan as above, and the plan goes through the same privacy guard. Anything the reader does not understand is refused with a reason, because skipping it could give a wrong number. JOIN, `EXISTS`, `IN`, `BETWEEN` and a `WITH` query for a first date are supported. `OR`, `GROUP BY`, `LIKE` and calendar dates are not.
+
+Every plain-English answer also shows its SQL. The tests run that SQL on a real database and check that the counts match.
 
 ## Files the pipeline writes
 

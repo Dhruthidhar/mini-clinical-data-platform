@@ -1,0 +1,95 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { AskQuestion, AskSql, type Research } from "./ask";
+
+const VIEWS = ["Overview", "Ask", "SQL", "Privacy attack", "Bad inputs", "Rule switches", "Cleaning"] as const;
+export type View = (typeof VIEWS)[number];
+
+interface Props {
+  stats: { value: string; label: string }[];
+  research: Research;
+  tables: Record<string, readonly string[]>;
+  cards: { title: string; note: string; colour: "yellow" | "cyan" | "white" | "pink"; opens: View; body: ReactNode }[];
+  attack: ReactNode;
+  badInputs: ReactNode;
+  ruleSwitches: ReactNode;
+  cleaning: ReactNode;
+}
+
+const COLOURS = { yellow: "bg-yellow", cyan: "bg-cyan", white: "bg-white", pink: "bg-pink" };
+
+export function Dashboard({ stats, research, tables, cards, attack, badInputs, ruleSwitches, cleaning }: Props) {
+  const [view, setView] = useState<View>("Overview");
+  const [sql, setSql] = useState(research.sql);
+  const open = (next: View) => {
+    setView(next);
+    window.scrollTo({ top: 0 });
+  };
+
+  const overview = (
+    <>
+      <h1 className="max-w-2xl text-4xl font-semibold tracking-tight text-balance sm:text-5xl">Ask about patients without seeing any of them</h1>
+      <div className="mt-8 grid gap-1.5 sm:grid-cols-2 xl:grid-cols-4">
+        {cards.map((card) => (
+          <section key={card.title} className={`card flex flex-col ${COLOURS[card.colour]}`}>
+            <h2 className="text-lg font-semibold">{card.title}</h2>
+            <p className="text-sm text-black/65">{card.note}</p>
+            <div className="grow">{card.body}</div>
+            <button onClick={() => open(card.opens)} className="mt-4 flex justify-between rounded-lg border-2 border-black px-4 py-2 text-left font-semibold hover:bg-black hover:text-white focus-visible:outline-black">
+              {card.opens}<span aria-hidden>→</span>
+            </button>
+          </section>
+        ))}
+      </div>
+    </>
+  );
+
+  // Every view stays on the page, so results are still there when you come back.
+  const content: Record<View, { intro?: string; body: ReactNode }> = {
+    Overview: { body: overview },
+    Ask: { intro: "Type a question in plain English. You get a count, never a record.", body: <AskQuestion research={research} openSql={(text) => { setSql(text); open("SQL"); }} /> },
+    SQL: { intro: "Write SQL if you prefer. It is read into the same safe filters and never run on the data, so it cannot show, change or delete a record.", body: <AskSql research={research} sql={sql} setSql={setSql} tables={tables} /> },
+    "Privacy attack": { intro: "Each count is harmless alone. Attackers combine several to work out facts about one person. Here an attacker tries, with a separate query history so your own questions are not affected.", body: attack },
+    "Bad inputs": { intro: "The real pipeline runs on a small made-up hospital, where the right answer is known to be 25, with bad rows added.", body: badInputs },
+    "Rule switches": { intro: "Which rules does the answer depend on? Turn one off and the same made-up hospital goes through the pipeline without it. Your real data is not touched.", body: ruleSwitches },
+    Cleaning: { intro: "Nothing is dropped silently. Every rejected or removed row is logged with its reason.", body: cleaning },
+  };
+
+  return (
+    <div className="mx-auto w-full max-w-[1600px] lg:grid lg:grid-cols-[220px_minmax(0,1fr)]">
+      <nav aria-label="Sections" className="border-b border-line p-4 lg:sticky lg:top-0 lg:h-dvh lg:border-r lg:border-b-0 lg:p-5">
+        <p className="px-3 text-lg leading-tight font-semibold tracking-tight">Mini Clinical Data Platform</p>
+        <ul className="mt-4 flex gap-1 overflow-x-auto pb-3 lg:mt-8 lg:pb-0 lg:flex-col">
+          {VIEWS.map((name) => (
+            <li key={name} className="shrink-0">
+              <button
+                onClick={() => open(name)} aria-current={view === name ? "page" : undefined}
+                className={`flex w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left font-medium whitespace-nowrap ${view === name ? "bg-white text-black" : "text-white hover:bg-panel"}`}
+              >
+                {name}{view === name && <span aria-hidden className="hidden lg:inline">→</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <main className="min-w-0 px-4 py-6 sm:px-8 lg:py-8">
+        <dl className="grid grid-cols-2 gap-y-5 border-b border-line pb-6 md:grid-cols-4">
+          {stats.map((stat) => (
+            <div key={stat.label} className="flex flex-col-reverse justify-end border-l-2 border-white pl-3">
+              <dt className="text-sm text-muted">{stat.label}</dt>
+              <dd className="text-xl font-semibold tabular-nums">{stat.value}</dd>
+            </div>
+          ))}
+        </dl>
+        {VIEWS.map((name) => (
+          <div key={name} hidden={view !== name} className="pt-8">
+            {name !== "Overview" && <h1 className="text-3xl font-semibold tracking-tight">{name}</h1>}
+            {content[name].intro && <p className="mt-2 mb-7 max-w-prose text-muted">{content[name].intro}</p>}
+            {content[name].body}
+          </div>
+        ))}
+      </main>
+    </div>
+  );
+}

@@ -33,7 +33,7 @@
 <li><b>Identities:</b> names, addresses and all ID numbers become made-up IDs from a keyed hash. ECG traces are dropped, because each is unique to one person.</li>
 <li><b>Date shifting (bonus):</b> each patient moves by a secret 1 to 365 days. Ages are saved before the shift, so nobody crosses an age limit because of a leap year. The answer stays 66.</li>
 <li><b>Time limits</b> such as "within 6 months" are counted in days. Months differ in length, so shifting the dates could change the answer.</li>
-<li><b>Queries are lists of filters, not code.</b> A person or an AI can only fill in filters, so there is no way to ask for a name.</li>
+<li><b>Queries are lists of filters, not code.</b> A person or an AI can only fill in filters, so there is no way to ask for a name. The SQL box works the same way: SQL is read into filters and never run on the data.</li>
 </ul>
 <h2>Left out, and why</h2>
 <ul>

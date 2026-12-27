@@ -33,7 +33,7 @@ export function RuleSwitches({ switches, rightAnswer }: Props) {
 
   const right = result.answer === rightAnswer;
   return (
-    <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
+    <div className="grid gap-8 lg:grid-cols-2 ">
       <fieldset disabled={busy}>
         <legend className="text-sm font-medium">Cleaning rules in use</legend>
         <ul className="mt-2 divide-y divide-line border-y border-line">
@@ -41,7 +41,7 @@ export function RuleSwitches({ switches, rightAnswer }: Props) {
             <li key={rule}>
               <label className="flex cursor-pointer items-center gap-3 py-2.5">
                 <input
-                  type="checkbox" checked={!off.includes(rule)} className="size-4 accent-accent"
+                  type="checkbox" checked={!off.includes(rule)} className="size-4 accent-yellow"
                   onChange={() => change(off.includes(rule) ? off.filter((r) => r !== rule) : [...off, rule])}
                 />
                 <span className={off.includes(rule) ? "text-muted line-through" : ""}>{name}</span>
@@ -51,22 +51,22 @@ export function RuleSwitches({ switches, rightAnswer }: Props) {
         </ul>
         {off.length > 0 && <button onClick={() => change([])} className="button-quiet mt-4">Switch all rules back on</button>}
       </fieldset>
-      <div aria-live="polite" className={`rounded-lg border border-line bg-white p-6 transition-opacity ${busy ? "opacity-50" : ""}`}>
-        <p className={`text-6xl font-semibold tabular-nums tracking-tight ${right ? "" : "text-stop"}`}>{result.answer ?? "Refused"}</p>
-        <p className={`mt-1 ${right ? "text-ok" : "text-stop"}`}>{right ? "The right answer" : `Wrong. The right answer is ${rightAnswer}`}</p>
+      <div aria-live="polite" className={`card transition ${right && result.identifiersFound === 0 ? "bg-cyan" : "bg-pink"} ${busy ? "opacity-60" : ""}`}>
+        <p className="text-7xl font-semibold tabular-nums tracking-tight">{result.answer ?? "Refused"}</p>
+        <p className="mt-1">{right ? "The right answer" : `Wrong. The right answer is ${rightAnswer}`}</p>
         <dl className="mt-6 space-y-2 text-sm">
           {([["Bad rows let in", result.badRowsLetIn], ["Real names in the clean store", result.identifiersFound]] as const).map(([label, n]) => (
             <div key={label} className="flex justify-between gap-4">
               <dt>{label}</dt>
-              <dd className={`font-medium tabular-nums ${n > 0 ? "text-stop" : ""}`}>{n}</dd>
+              <dd className="font-semibold tabular-nums">{n}</dd>
             </div>
           ))}
         </dl>
-        <ul className="mt-6 space-y-3 border-t border-line pt-4 text-muted">
+        <ul className="mt-6 space-y-3 border-t-2 border-black pt-4 font-medium">
           {off.length === 0 && <li>Untick a rule. The real pipeline runs again without it.</li>}
           {switches.filter((s) => off.includes(s.rule)).map((s) => <li key={s.rule}>{s.without}</li>)}
         </ul>
-        {error && <p className="mt-4 text-stop">{error}</p>}
+        {error && <p className="mt-4 font-semibold">{error}</p>}
       </div>
     </div>
   );

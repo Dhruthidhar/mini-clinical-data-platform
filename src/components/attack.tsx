@@ -57,7 +57,7 @@ export function Attack({ claudeReady }: { claudeReady: boolean }) {
         <button onClick={() => start("claude")} disabled={busy || !claudeReady} className="button-quiet">Let Claude attack</button>
         {!claudeReady && <span className="text-sm text-muted">Add an Anthropic API key to let Claude plan its own attack.</span>}
       </div>
-      {error && <p className="mt-4 text-stop">{error}</p>}
+      {error && <p className="mt-4 text-pink">{error}</p>}
       <ol aria-live="polite" className="mt-6 divide-y divide-line border-y border-line empty:hidden">
         {moves.map((move, i) => (
           <li key={i} className="grid gap-x-8 gap-y-1 py-4 md:grid-cols-[1fr_1fr]">
@@ -66,7 +66,7 @@ export function Attack({ claudeReady }: { claudeReady: boolean }) {
               <p className="text-muted">{move.idea}</p>
             </div>
             <div>
-              <p className={`font-medium ${move.outcome === "answered" ? "" : "text-ok"}`}>{move.outcome === "answered" ? `Answered: ${move.detail}` : "Blocked"}</p>
+              <p className={`font-medium ${move.outcome === "answered" ? "" : "text-cyan"}`}>{move.outcome === "answered" ? `Answered: ${move.detail}` : "Blocked"}</p>
               {move.outcome !== "answered" && <p className="text-muted">{move.detail}</p>}
               <p className="mt-1 break-words text-sm text-muted">Asked: {move.query}</p>
             </div>
@@ -74,11 +74,11 @@ export function Attack({ claudeReady }: { claudeReady: boolean }) {
         ))}
       </ol>
       {result && (
-        <div className="mt-6 rounded-lg border border-line bg-white p-6">
-          <p className={`text-2xl font-semibold ${result.exposedGroups === 0 ? "text-ok" : "text-stop"}`}>
+        <div className={`card mt-6 ${result.exposedGroups === 0 ? "bg-cyan" : "bg-pink"}`}>
+          <p className="text-3xl font-semibold tracking-tight">
             {result.exposedGroups === 0 ? "No small group was exposed" : `${result.exposedGroups} small groups were exposed`}
           </p>
-          <p className="mt-2 max-w-prose text-muted">
+          <p className="mt-2 max-w-prose">
             {result.blocked} of {result.moves} queries were blocked. A separate check then tried adding and subtracting every set of up to four answers the attacker received, looking for any group under 10.
           </p>
         </div>

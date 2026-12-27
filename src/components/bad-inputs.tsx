@@ -26,10 +26,12 @@ export function BadInputs() {
   return (
     <>
       <button onClick={run} disabled={busy} className="button">{busy ? "Running…" : "Feed it bad inputs"}</button>
-      {error && <p className="mt-4 text-stop">{error}</p>}
+      {error && <p className="mt-4 text-pink">{error}</p>}
       {results && (
         <>
-          <p aria-live="polite" className="mt-6 text-lg font-medium">{results.filter((r) => r.handled).length} of {results.length} handled correctly</p>
+          <div aria-live="polite" className={`card mt-6 ${results.every((r) => r.handled) ? "bg-cyan" : "bg-pink"}`}>
+            <p className="text-3xl font-semibold tracking-tight">{results.filter((r) => r.handled).length} of {results.length} handled correctly</p>
+          </div>
           <div className="mt-3 overflow-x-auto">
             <table className="data-table min-w-3xl">
               <thead><tr><th>Bad input</th><th>Why it is dangerous</th><th>What happened</th></tr></thead>
@@ -38,7 +40,7 @@ export function BadInputs() {
                   <tr key={r.input}>
                     <td className="font-medium">{r.input}</td>
                     <td className="text-muted">{r.danger}</td>
-                    <td className={r.handled ? "" : "text-stop"}>{r.handled ? "" : "Failed. "}{r.response}</td>
+                    <td className={r.handled ? "" : "text-pink"}>{r.handled ? "" : "Failed. "}{r.response}</td>
                   </tr>
                 ))}
               </tbody>

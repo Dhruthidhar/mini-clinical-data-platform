@@ -7,6 +7,8 @@ export interface CatalogItem {
   type: "condition" | "drug" | "lab";
   value: string;
   label: string;
+  /** The wording in the data file, when we show a clearer name. */
+  fileLabel?: string;
   unit?: string;
 }
 
@@ -190,5 +192,5 @@ async function loadCatalog(db: DuckDBConnection): Promise<CatalogItem[]> {
     ORDER BY type, label`);
   return items
     .filter((item) => PLAIN_VALUE.test(item.value))
-    .map((item) => ({ ...item, label: FRIENDLY_LABELS[item.value] ?? plainText(item.label), unit: item.unit && plainText(item.unit) }));
+    .map((item) => ({ ...item, label: FRIENDLY_LABELS[item.value] ?? plainText(item.label), ...(FRIENDLY_LABELS[item.value] && { fileLabel: plainText(item.label) }), unit: item.unit && plainText(item.unit) }));
 }
