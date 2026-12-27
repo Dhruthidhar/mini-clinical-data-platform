@@ -1,6 +1,5 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { claudeAvailable } from "@/ai/claude";
 import { Attack } from "@/components/attack";
 import { BadInputs } from "@/components/bad-inputs";
 import { CapBars } from "@/components/cap-bars";
@@ -78,7 +77,7 @@ async function Platform() {
           ),
         },
       ]}
-      attack={<Attack claudeReady={claudeAvailable()} />}
+      attack={<Attack />}
       badInputs={<BadInputs />}
       ruleSwitches={<RuleSwitches switches={SWITCHES} rightAnswer={KNOWN_ANSWER} />}
       cleaning={<Cleaning report={report} />}

@@ -171,7 +171,7 @@ export class QueryEngine {
 /** Codes and drug names are short and plain. Anything else in a data file may be an attack, so it is not offered. */
 const PLAIN_VALUE = /^[\p{L}\p{N} .,+()/%'-]{1,80}$/u;
 
-/** Names come from the data files and reach the page and the AI, so they are kept to one short, plain line. */
+/** Names come from the data files and reach the page, so they are kept to one short, plain line. */
 const plainText = (text: string) => text.replace(/[\p{C}\p{Z}|<>]+/gu, " ").trim().slice(0, 100);
 
 /**

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planFromRules, readWithRules } from "../src/ai/question-rules";
+import { planFromRules, readWithRules } from "../src/query/english";
 import { genericDrugName } from "../src/pipeline/drug-names";
 import type { CatalogItem } from "../src/query/engine";
 import { planProblem } from "../src/query/plan";
@@ -17,7 +17,7 @@ const catalog: CatalogItem[] = [
   { type: "lab", value: "4548-4", label: "Hemoglobin A1c/Hemoglobin.total in Blood", unit: "%" },
 ];
 
-describe("reading questions without AI", () => {
+describe("reading plain-English questions", () => {
   it("turns the research question into the research plan", () => {
     expect(planFromRules(QUESTION, catalog)).toEqual(RESEARCH_PLAN);
   });

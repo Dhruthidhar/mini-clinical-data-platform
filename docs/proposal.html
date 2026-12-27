@@ -46,7 +46,7 @@
 <tr><td>Date shifting is safe</td><td>Run with date shifting on and off.</td><td>66 both times</td></tr>
 <tr><td>The SQL box counts correctly</td><td>219 random questions on the real data, with their SQL also run on a database.</td><td>219 of 219 match</td></tr>
 <tr><td>Answers stay private</td><td>150 sessions of 6 overlapping questions, then a search for groups under 10.</td><td>0 sessions leaked</td></tr>
-<tr><td>Hostile input fails</td><td>22 trick questions, 8 fully hijacked AI replies, 40 kinds of forbidden SQL.</td><td>No record shown</td></tr>
+<tr><td>Hostile input fails</td><td>22 trick questions, 8 hostile plans, 40 kinds of forbidden SQL.</td><td>No record shown</td></tr>
 </table>
 
 <div class="columns">
@@ -79,7 +79,7 @@
 </ul>
 <h2>Left out, and why</h2>
 <ul>
-<li><b>Live test of the AI features:</b> built, but I had no API key.</li>
+<li><b>Reading questions with AI:</b> fixed rules can be fully tested.</li>
 <li><b>Random noise on counts:</b> the brief needs an exact answer.</li>
 <li><b>SQL with OR, GROUP BY or LIKE:</b> refused, not guessed.</li>
 <li><b>Hosted copy:</b> the rules say not to upload the data.</li>

@@ -1,5 +1,5 @@
 import { join, resolve } from "node:path";
-import { exposedGroups } from "../ai/attack";
+import { exposedGroups } from "../attack/attack";
 import { QueryEngine } from "../query/engine";
 import { MINIMUM_COUNT, type Cohort } from "../query/guard";
 import type { Plan } from "../query/plan";

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /**
  * A plan is the only thing the query API accepts. It is a short list of filters with
- * no free-form code, so neither a person nor an AI can ask for names, rows or SQL.
+ * no free-form code, so nobody can use it to ask for names, rows or SQL.
  */
 const when = z.enum(["any", "before", "after"]).describe("Compared with the anchor date. before/after mean a different calendar day.");
 // Days, not months. Months differ in length, so after date shifting "6 months" could end on a

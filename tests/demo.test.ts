@@ -2,8 +2,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { runAttack } from "../src/ai/attack";
-import { planFromRules } from "../src/ai/question-rules";
+import { runAttack } from "../src/attack/attack";
+import { planFromRules } from "../src/query/english";
 import { QUESTIONS, SQL_EXAMPLES } from "../src/components/examples";
 import { demoHospital } from "../src/demo/demo-hospital";
 import { writeFiles } from "../src/demo/made-up-data";
@@ -46,7 +46,7 @@ describe("the demo that needs no download", () => {
   });
 
   it("runs every attack move and exposes nobody", async () => {
-    const result = await runAttack(engine, "script", () => {});
+    const result = await runAttack(engine, () => {});
     expect(result).toMatchObject({ moves: 10, exposedGroups: 0 });
     expect(result.answered).toBeGreaterThanOrEqual(3);
   });

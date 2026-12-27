@@ -1,9 +1,9 @@
-import type { CatalogItem } from "../query/engine";
-import type { Criterion, Plan } from "../query/plan";
+import type { CatalogItem } from "./engine";
+import type { Criterion, Plan } from "./plan";
 
 /**
- * Turns a plain-English question into a plan with fixed rules and no AI.
- * It is the backup when Claude is not set up, so it handles common wording only.
+ * Turns a plain-English question into a plan with fixed rules, so the same question always
+ * gives the same plan. It handles common wording only.
  *
  * A wrong number is worse than no number. If any word is left over that these rules do not
  * understand, such as "or", "average" or "within 90 days", there is no plan.

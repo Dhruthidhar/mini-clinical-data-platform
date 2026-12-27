@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { planFromRules } from "../ai/question-rules";
+import { planFromRules } from "../query/english";
 import type { RuleName } from "../pipeline/rules";
 import { runPipeline, type PipelineReport } from "../pipeline/run";
 import { QueryEngine } from "../query/engine";

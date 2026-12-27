@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { exposedGroups } from "../src/ai/attack";
+import { exposedGroups } from "../src/attack/attack";
 import { revealsSmallGroup, PrivacyGuard } from "../src/query/guard";
 
 /** People numbered from..to, inclusive. */

@@ -31,13 +31,11 @@ The second command does everything: load, clean, remove identities, answer the q
 |---|---|
 | `npm run bad-inputs` | Feeds bad rows and hostile queries to the real pipeline and shows each response |
 | `npm run switch-off` | Switches off one cleaning rule at a time and shows what goes wrong without it |
-| `npm run attack` | Tries known privacy attacks on the query system. Add `-- --claude` to let Claude plan its own |
+| `npm run attack` | Tries known privacy attacks on the query system. |
 | `npm run measure-guard` | Compares the privacy guard with the basic "refuse under 10" rule on your data. Takes under a minute |
 | `npm test` | Runs the automated tests. They use made-up data, so no download is needed |
 
 Options for the pipeline: `--out <folder>` changes where results go (default `out`), and `--no-date-shift` turns date shifting off so you can see that the answer stays the same.
-
-Claude is optional. Set `ANTHROPIC_API_KEY` in `.env.local` to let Claude read questions and attack the system. Without it, fixed rules read common wordings and a scripted attacker runs.
 
 ## How it works
 
@@ -46,9 +44,9 @@ Claude is optional. Set `ANTHROPIC_API_KEY` in `.env.local` to let Claude read q
 | Folder | What is in it |
 |---|---|
 | `src/pipeline` | One file per step: `ingest.ts`, `patients.ts`, `privacy.ts`, `events.ts`. `run.ts` runs them in order |
-| `src/query` | The plan format, the SQL reader, the counting engine and the privacy guard |
+| `src/query` | Reading English and SQL into a plan, the counting engine and the privacy guard |
 | `src/research` | The research question, the independent check and the comparison of both answers |
-| `src/ai` | Reading plain-English questions, and attack mode |
+| `src/attack` | Attack mode, and the separate check that looks for leaks |
 | `src/demo` | The made-up hospitals, the bad inputs and the rule switches |
 | `src/app`, `src/components`, `src/server` | The API and the demo page |
 

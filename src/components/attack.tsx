@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import type { AttackEvent } from "@/app/api/attack/route";
-import type { AttackMove, AttackResult } from "@/ai/attack";
+import type { AttackMove, AttackResult } from "@/attack/attack";
 
-/** The scripted attack finishes instantly, so moves are shown at a readable pace. */
+/** The attack finishes instantly, so moves are shown at a readable pace. */
 const PAUSE_MS = 600;
 
 async function* readLines(body: ReadableStream<Uint8Array>): AsyncGenerator<AttackEvent> {
@@ -20,19 +20,19 @@ async function* readLines(body: ReadableStream<Uint8Array>): AsyncGenerator<Atta
   }
 }
 
-export function Attack({ claudeReady }: { claudeReady: boolean }) {
+export function Attack() {
   const [moves, setMoves] = useState<AttackMove[]>([]);
   const [result, setResult] = useState<AttackResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function start(attacker: AttackResult["attacker"]) {
+  async function start() {
     setBusy(true);
     setMoves([]);
     setResult(null);
     setError(null);
     try {
-      const response = await fetch("/api/attack", { method: "POST", body: JSON.stringify({ attacker }) });
+      const response = await fetch("/api/attack", { method: "POST" });
       if (!response.ok || !response.body) throw new Error((await response.json()).error);
       for await (const event of readLines(response.body)) {
         if (event.type === "error") throw new Error(event.message);
@@ -41,7 +41,7 @@ export function Attack({ claudeReady }: { claudeReady: boolean }) {
           continue;
         }
         setMoves((all) => [...all, event.move]);
-        if (attacker === "script") await new Promise((done) => setTimeout(done, PAUSE_MS));
+        await new Promise((done) => setTimeout(done, PAUSE_MS));
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "The attack could not start.");
@@ -52,11 +52,7 @@ export function Attack({ claudeReady }: { claudeReady: boolean }) {
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-3">
-        <button onClick={() => start("script")} disabled={busy} className="button">{busy ? "Attacking…" : "Run the known attacks"}</button>
-        <button onClick={() => start("claude")} disabled={busy || !claudeReady} className="button-quiet">Let an AI attack</button>
-        {!claudeReady && <span className="text-sm text-muted">Add an API key to let an AI plan its own attack.</span>}
-      </div>
+      <button onClick={start} disabled={busy} className="button">{busy ? "Attacking…" : "Run the known attacks"}</button>
       {error && <p className="mt-4 text-pink">{error}</p>}
       <ol aria-live="polite" className="mt-6 divide-y divide-line border-y border-line empty:hidden">
         {moves.map((move, i) => (
