@@ -37,6 +37,8 @@ export interface Research {
   question: string;
   sql: string;
   independent: number | null;
+  /** The saved answer from the real files, when the patients here are made up. */
+  realAnswer: number | null;
 }
 
 export function AskQuestion({ research, patients, openSql }: { research: Research; patients: number | null; openSql: (sql: string) => void }) {
@@ -146,6 +148,9 @@ function Result({ reply, round, error, research, patients, openSql, tryQuestion 
             <p className="mt-1">patients</p>
             {patients !== null && <div className="mt-4"><Crowd key={round} total={patients} steps={bars} tone="card" className="h-32" /></div>}
             <CapBars key={`bars-${round}`} bars={bars} />
+            {sql === research.sql && research.realAnswer !== null && (
+              <p className="mt-3 border-t-2 border-black pt-3 font-semibold">These patients are made up. On the real files, the answer to this question is {research.realAnswer}.</p>
+            )}
             {sql === research.sql && research.independent !== null && (
               <p className="mt-3 border-t-2 border-black pt-3 text-sm font-medium">
                 {research.independent === answer.count ? "Checked." : "Does not match."} A second program, sharing no code with this one, counted {research.independent} from the original files.

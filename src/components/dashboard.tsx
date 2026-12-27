@@ -9,14 +9,14 @@ const VIEWS = ["Overview", "Ask", "SQL", "Privacy attack", "Bad inputs", "Rule s
 export type View = (typeof VIEWS)[number];
 
 interface Props {
-  /** True when every patient is made up. */
-  madeUp: boolean;
+  /** Set when the patients here are made up. Holds the saved answer from the real files. */
+  demo: { answer: number; patients: number | null } | null;
   stats: { value: string; label: string }[];
   research: Research;
   /** Null when there are too few patients to show a total. */
   patients: number | null;
-  /** The steps of the research answer. Empty when it was refused. */
-  steps: Bar[];
+  /** The research answer as a narrowing crowd. In the demo it is the saved result from the real files. */
+  crowd: { total: number | null; steps: Bar[] };
   tables: Record<string, readonly string[]>;
   cards: { title: string; note: string; colour: "yellow" | "cyan" | "white" | "pink"; opens: View; body: ReactNode }[];
   attack: ReactNode;
@@ -27,7 +27,7 @@ interface Props {
 
 const COLOURS = { yellow: "bg-yellow", cyan: "bg-cyan", white: "bg-white", pink: "bg-pink" };
 
-export function Dashboard({ madeUp, stats, research, patients, steps, tables, cards, attack, badInputs, ruleSwitches, cleaning }: Props) {
+export function Dashboard({ demo, stats, research, patients, crowd, tables, cards, attack, badInputs, ruleSwitches, cleaning }: Props) {
   const [view, setView] = useState<View>("Overview");
   const [sql, setSql] = useState(research.sql);
   const open = (next: View) => {
@@ -39,7 +39,12 @@ export function Dashboard({ madeUp, stats, research, patients, steps, tables, ca
     <>
       <div className="grid items-center gap-8 lg:grid-cols-2">
         <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl xl:text-6xl">Ask about patients without seeing any of them</h1>
-        {patients !== null && <Crowd total={patients} steps={steps} tone="dark" className="h-48" />}
+        {crowd.total !== null && (
+          <div>
+            {demo && <p className="mb-2 text-sm text-muted">Saved result from the real files</p>}
+            <Crowd total={crowd.total} steps={crowd.steps} tone="dark" className="h-48" />
+          </div>
+        )}
       </div>
       <div className="mt-8 grid gap-1.5 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map((card) => (
@@ -85,7 +90,11 @@ export function Dashboard({ madeUp, stats, research, patients, steps, tables, ca
         </ul>
       </nav>
       <main className="min-w-0 px-4 py-6 sm:px-8 lg:py-8">
-        {madeUp && <p className="mb-6 rounded-lg bg-white px-4 py-2 font-medium text-black">Demo: every patient here is made up. Run the pipeline to use the real files.</p>}
+        {demo && (
+          <p className="mb-6 rounded-lg bg-white px-4 py-3 font-medium text-black">
+            The answer from the real files is {demo.answer} patients. Those files may not be uploaded, so questions you ask here run on {demo.patients?.toLocaleString("en")} made-up patients and give different numbers.
+          </p>
+        )}
         <dl className="grid grid-cols-2 gap-y-5 border-b border-line pb-6 md:grid-cols-4">
           {stats.map((stat) => (
             <div key={stat.label} className="flex flex-col-reverse justify-end border-l-2 border-white pl-3">

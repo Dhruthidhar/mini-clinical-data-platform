@@ -51,3 +51,13 @@ describe("the demo that needs no download", () => {
     expect(result.answered).toBeGreaterThanOrEqual(3);
   });
 });
+
+describe("the saved result from the real files", () => {
+  it("holds only counts that may be released", async () => {
+    const { default: saved } = await import("../results/real-files.json");
+    expect(Object.keys(saved)).toEqual(["answer", "independent", "patients", "records", "steps"]);
+    expect(saved.independent).toBe(saved.answer);
+    expect(saved.steps[saved.steps.length - 1].patients).toBe(saved.answer);
+    for (const step of saved.steps) expect(step.patients).toBeGreaterThanOrEqual(10);
+  });
+});

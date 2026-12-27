@@ -2,7 +2,7 @@
 
 **[Try the live site](https://mini-clinical-data-platform-six.vercel.app)** | **[Watch the 3-minute demo](https://youtu.be/3nUt3hjlxp4)** | [Read the one-page proposal](docs/proposal.pdf)
 
-The live site uses 900 made-up patients, so its answer is 64. On the real files the answer is 66.
+On the real files the answer is 66. The live site shows that saved result at the top. The real files may not be uploaded, so questions you ask there run on 900 made-up patients, where the answer is 64.
 
 Turns four raw patient files into one clean, private store, then answers research questions with counts and never with records. Built for the Dumroo Hackathon 2026, Problem 3.
 
@@ -17,7 +17,7 @@ npm install
 npm run demo
 ```
 
-This opens the site at http://localhost:3000 with 900 made-up patients. The answer there is 64, and every page works. You need Node.js 22 or newer.
+This opens the site at http://localhost:3000 with 900 made-up patients. The first page also shows the saved answer from the real files, 66. Questions you ask run on the made-up patients, where the answer is 64. You need Node.js 22 or newer.
 
 ## Run it on the real files
 
