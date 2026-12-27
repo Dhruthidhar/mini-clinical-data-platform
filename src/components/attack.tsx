@@ -54,8 +54,8 @@ export function Attack({ claudeReady }: { claudeReady: boolean }) {
     <>
       <div className="flex flex-wrap items-center gap-3">
         <button onClick={() => start("script")} disabled={busy} className="button">{busy ? "Attacking…" : "Run the known attacks"}</button>
-        <button onClick={() => start("claude")} disabled={busy || !claudeReady} className="button-quiet">Let Claude attack</button>
-        {!claudeReady && <span className="text-sm text-muted">Add an Anthropic API key to let Claude plan its own attack.</span>}
+        <button onClick={() => start("claude")} disabled={busy || !claudeReady} className="button-quiet">Let an AI attack</button>
+        {!claudeReady && <span className="text-sm text-muted">Add an API key to let an AI plan its own attack.</span>}
       </div>
       {error && <p className="mt-4 text-pink">{error}</p>}
       <ol aria-live="polite" className="mt-6 divide-y divide-line border-y border-line empty:hidden">

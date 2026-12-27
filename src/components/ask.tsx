@@ -109,7 +109,7 @@ function Examples({ items, busy, choose }: { items: { name: string; text: string
 }
 
 const READ_BY = {
-  claude: "Claude turned the question into filters. It never sees patient data.",
+  claude: "An AI turned the question into filters. It never sees patient data.",
   rules: "Fixed rules turned the question into filters. No AI was used.",
   sql: "SQL is only read, never run on the data.",
 };
