@@ -1,5 +1,9 @@
 # Mini Clinical Data Platform
 
+**[Try the live site](https://mini-clinical-data-platform-six.vercel.app)** | **[Watch the 3-minute demo](https://youtu.be/3nUt3hjlxp4)** | [Read the one-page proposal](docs/proposal.pdf)
+
+The live site uses 900 made-up patients, so its answer is 64. On the real files the answer is 66.
+
 Turns four raw patient files into one clean, private store, then answers research questions with counts and never with records. Built for the Dumroo Hackathon 2026, Problem 3.
 
 **Research answer: 66 patients.** A second program that shares no code with the pipeline reads the original files and gets the same number.
