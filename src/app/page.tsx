@@ -10,7 +10,7 @@ import { SWITCHES } from "@/demo/switch-off";
 import type { PipelineReport } from "@/pipeline/run";
 import { sqlFromPlan, TABLES } from "@/query/sql";
 import { QUESTION, RESEARCH_PLAN } from "@/research/question";
-import { askPlatform, platform, readReport, readResearch } from "@/server/platform";
+import { askPlatform, platform, prepare, readReport, readResearch } from "@/server/platform";
 
 export default function Home() {
   return (
@@ -22,6 +22,7 @@ export default function Home() {
 
 async function Platform() {
   await connection(); // read the latest pipeline results on every visit
+  await prepare();
   const report = readReport();
   if (!report) {
     return (
