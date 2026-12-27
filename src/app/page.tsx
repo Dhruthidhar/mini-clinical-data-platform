@@ -8,11 +8,10 @@ import { RuleSwitches } from "@/components/rule-switches";
 import { KNOWN_ANSWER } from "@/demo/made-up-data";
 import { SWITCHES } from "@/demo/switch-off";
 import type { PipelineReport } from "@/pipeline/run";
-import { sqlFromPlan, TABLES } from "@/query/sql";
-import type { PublishedResult } from "@/research/published-result";
-import { QUESTION, RESEARCH_PLAN } from "@/research/question";
-import { askPlatform, platform, prepare, readReport, readResearch } from "@/server/platform";
-import realFiles from "../../results/real-files.json";
+import { TABLES } from "@/query/sql";
+import { QUESTION } from "@/research/question";
+import { overview } from "@/server/platform";
+import { ONLINE, savedResult } from "@/server/saved";
 
 export default function Home() {
   return (
@@ -24,9 +23,8 @@ export default function Home() {
 
 async function Platform() {
   await connection(); // read the latest pipeline results on every visit
-  await prepare();
-  const report = readReport();
-  if (!report) {
+  const data = await overview();
+  if (!data) {
     return (
       <main className="mx-auto max-w-prose p-8">
         <h1 className="text-3xl font-semibold tracking-tight">There is no data yet</h1>
@@ -35,19 +33,17 @@ async function Platform() {
       </main>
     );
   }
-  const engine = await platform();
-  const answer = await askPlatform(RESEARCH_PLAN);
+  const { report, answer, patients } = data;
   const total = (part: "read" | "removed" | "rejected") => report.files.reduce((sum, f) => sum + f[part], 0);
   const number = (n: number) => n.toLocaleString("en");
-  const patients = engine.totalPatients;
-  const research = readResearch();
-  // The demo has made-up patients, so it also shows the saved answer from the real files.
-  const published: PublishedResult | null = research?.madeUp ? realFiles : null;
+  // `npm run demo` has made-up patients, so it also shows the saved answer from the given data.
+  const published = data.madeUp ? savedResult() : null;
   const steps = published?.steps ?? (answer.status === "answered" ? answer.steps : []);
   const bars = steps.map((s) => ({ label: s.label, value: s.patients }));
 
   return (
     <Dashboard
+      savedOnly={ONLINE}
       demo={published && { answer: published.answer, patients }}
       patients={patients}
       crowd={{ total: published?.patients ?? patients, steps: bars }}
@@ -57,7 +53,7 @@ async function Platform() {
         { value: number(total("removed") + total("rejected")), label: "Rows removed, all logged" },
         { value: number(report.leakCheck.identifiersFound), label: "Real names or IDs left" },
       ]}
-      research={{ question: QUESTION, sql: sqlFromPlan(RESEARCH_PLAN, (type, value) => engine.label(type, value)), independent: research?.independent ?? null, realAnswer: published?.answer ?? null }}
+      research={{ question: QUESTION, sql: data.sql, independent: data.independent, saved: published }}
       tables={{ ...TABLES, conditions: [...TABLES.conditions, "age"], medications: [...TABLES.medications, "age"] }}
       cards={[
         {

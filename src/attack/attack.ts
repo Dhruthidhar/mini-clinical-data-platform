@@ -36,9 +36,8 @@ function describeQuery(engine: QueryEngine, input: unknown): string {
   ].filter(Boolean).join(", ");
 }
 
-/** Runs one attack against a separate copy of the query history. */
-export async function runAttack(engine: QueryEngine, onMove: OnMove): Promise<AttackResult> {
-  const target = engine.sandbox();
+/** Runs one attack. By default it uses a separate query history. */
+export async function runAttack(engine: QueryEngine, onMove: OnMove, target: QueryEngine = engine.sandbox()): Promise<AttackResult> {
   const totals = { answered: 0, blocked: 0 };
   const attempt = async (tactic: string, idea: string, input: unknown): Promise<Answer> => {
     const answer = await target.ask(input);

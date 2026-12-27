@@ -15,7 +15,7 @@
     "switch-off": "tsx src/cli/switch-off.ts",
     "measure-guard": "tsx src/cli/measure-guard.ts",
     "demo": "tsx src/cli/demo.ts",
-    "publish-result": "tsx src/cli/publish-result.ts"
+    "save-answers": "tsx src/cli/save-answers.ts"
   },
   "dependencies": {
     "@duckdb/node-api": "^2.0.1-r.2",

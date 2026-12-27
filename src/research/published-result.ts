@@ -1,10 +1,9 @@
 import type { Step } from "../query/engine";
 
-/** The answer from the real files, saved by `npm run publish-result`. Counts only. */
+/** The research answer from the given data, ready to show. Counts only. */
 export interface PublishedResult {
   answer: number;
   independent: number | null;
-  patients: number;
-  records: number;
+  patients: number | null;
   steps: Step[];
 }

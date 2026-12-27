@@ -52,12 +52,25 @@ describe("the demo that needs no download", () => {
   });
 });
 
-describe("the saved result from the real files", () => {
-  it("holds only counts that may be released", async () => {
-    const { default: saved } = await import("../results/real-files.json");
-    expect(Object.keys(saved)).toEqual(["answer", "independent", "patients", "records", "steps"]);
-    expect(saved.independent).toBe(saved.answer);
-    expect(saved.steps[saved.steps.length - 1].patients).toBe(saved.answer);
-    for (const step of saved.steps) expect(step.patients).toBeGreaterThanOrEqual(10);
+describe("the saved counts for the public website", () => {
+  it("show no group under 10, and the research answer that both programs agree on", async () => {
+    const { SAVED, savedResult } = await import("../src/server/saved");
+    const answers = [SAVED.overview.answer, ...[...SAVED.questions, ...SAVED.sql].map((item) => item.reply.answer)];
+    for (const answer of answers) {
+      if (answer.status !== "answered") continue;
+      for (const n of [answer.count, ...answer.steps.map((s) => s.patients)]) expect(n === null || n >= 10).toBe(true);
+    }
+    expect(SAVED.attack.result.exposedGroups).toBe(0);
+    expect(SAVED.overview.madeUp).toBe(false);
+    expect(savedResult()?.answer).toBe(SAVED.overview.independent);
+  });
+
+  it("cover every question and query the website offers", async () => {
+    const { savedReply, SAVED } = await import("../src/server/saved");
+    const { QUESTIONS, SQL_EXAMPLES } = await import("../src/components/examples");
+    const { QUESTION } = await import("../src/research/question");
+    for (const text of [QUESTION, ...QUESTIONS]) expect(savedReply("questions", text).status).toBe(200);
+    for (const text of [SAVED.overview.sql, ...SQL_EXAMPLES.map((e) => e.sql)]) expect(savedReply("sql", text).status).toBe(200);
+    expect(savedReply("questions", "How many patients have asthma?").status).toBe(404);
   });
 });

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-const TIME = 1100;
+const TIME = 2000;
 
 /** A number that glides to its new value. Screen readers only hear the final number. */
 export function Count({ to, from = 0 }: { to: number; from?: number }) {

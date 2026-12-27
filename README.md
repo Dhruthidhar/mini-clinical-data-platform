@@ -2,7 +2,7 @@
 
 **[Try the live site](https://mini-clinical-data-platform-six.vercel.app)** | **[Watch the 3-minute demo](https://youtu.be/3nUt3hjlxp4)** | [Read the one-page proposal](docs/proposal.pdf)
 
-On the real files the answer is 66. The live site shows that saved result at the top. The real files may not be uploaded, so questions you ask there run on 900 made-up patients, where the answer is 64.
+The live site shows saved counts from the given data. The data itself may not be uploaded, so to ask your own questions, run the project on your computer. Its Bad inputs and Rule switches pages use a small made-up test hospital.
 
 Turns four raw patient files into one clean, private store, then answers research questions with counts and never with records. Built for the Dumroo Hackathon 2026, Problem 3.
 
@@ -17,7 +17,7 @@ npm install
 npm run demo
 ```
 
-This opens the site at http://localhost:3000 with 900 made-up patients. The first page also shows the saved answer from the real files, 66. Questions you ask run on the made-up patients, where the answer is 64. You need Node.js 22 or newer.
+This opens the site at http://localhost:3000 with 900 made-up patients. The research question shows the saved answer from the real files, 66. Every other question runs on the made-up patients. You need Node.js 22 or newer.
 
 ## Run it on the real files
 
@@ -36,6 +36,7 @@ The second command does everything: load, clean, remove identities, answer the q
 | `npm run bad-inputs` | Feeds bad rows and hostile queries to the real pipeline and shows each response |
 | `npm run switch-off` | Switches off one cleaning rule at a time and shows what goes wrong without it |
 | `npm run attack` | Tries known privacy attacks on the query system. |
+| `npm run save-answers` | Saves the counts the live site shows. All of them pass through one privacy history |
 | `npm run measure-guard` | Compares the privacy guard with the basic "refuse under 10" rule on your data. Takes under a minute |
 | `npm test` | Runs the automated tests. They use made-up data, so no download is needed |
 

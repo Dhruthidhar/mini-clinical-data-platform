@@ -1,0 +1,713 @@
+{
+  "overview": {
+    "report": {
+      "finishedAt": "2026-12-27T16:39:41.260Z",
+      "dateShifting": true,
+      "files": [
+        {
+          "file": "patients",
+          "read": 3539,
+          "kept": 3539,
+          "rejected": 0,
+          "removed": 0
+        },
+        {
+          "file": "conditions",
+          "read": 35874,
+          "kept": 35874,
+          "rejected": 0,
+          "removed": 0
+        },
+        {
+          "file": "medications",
+          "read": 371210,
+          "kept": 371210,
+          "rejected": 0,
+          "removed": 0
+        },
+        {
+          "file": "observations",
+          "read": 1480409,
+          "kept": 1479160,
+          "rejected": 0,
+          "removed": 1249
+        }
+      ],
+      "rules": [
+        {
+          "rule": "shared_ssn",
+          "file": "patients",
+          "action": "kept and flagged",
+          "why": "Two different patients share an SSN. We join on patient ID only.",
+          "rows": 14
+        },
+        {
+          "rule": "exact_duplicate",
+          "file": "observations",
+          "action": "removed",
+          "why": "Every field matches an earlier row. The first copy is kept.",
+          "rows": 1249
+        },
+        {
+          "rule": "age_grouped",
+          "file": "conditions",
+          "action": "changed",
+          "why": "Ages over 90 are stored as 90, because few people are that old.",
+          "rows": 1602
+        },
+        {
+          "rule": "open_ended",
+          "file": "conditions",
+          "action": "kept and flagged",
+          "why": "A blank end date means the condition or drug is ongoing.",
+          "rows": 22007
+        },
+        {
+          "rule": "timestamp_to_date",
+          "file": "medications",
+          "action": "changed",
+          "why": "Timestamp cut to its calendar date, exactly as written (no time zone shift).",
+          "rows": 371210
+        },
+        {
+          "rule": "age_grouped",
+          "file": "medications",
+          "action": "changed",
+          "why": "Ages over 90 are stored as 90, because few people are that old.",
+          "rows": 39426
+        },
+        {
+          "rule": "after_death",
+          "file": "medications",
+          "action": "kept and flagged",
+          "why": "Dated after death. Mostly death certificates, so the row is kept.",
+          "rows": 141
+        },
+        {
+          "rule": "open_ended",
+          "file": "medications",
+          "action": "kept and flagged",
+          "why": "A blank end date means the condition or drug is ongoing.",
+          "rows": 11819
+        },
+        {
+          "rule": "stop_before_start",
+          "file": "medications",
+          "action": "changed",
+          "why": "The end date is before the start date, so the end date is blanked.",
+          "rows": 70
+        },
+        {
+          "rule": "timestamp_to_date",
+          "file": "observations",
+          "action": "changed",
+          "why": "Timestamp cut to its calendar date, exactly as written (no time zone shift).",
+          "rows": 1479160
+        },
+        {
+          "rule": "blank_encounter",
+          "file": "observations",
+          "action": "kept and flagged",
+          "why": "No visit ID. The record still has a patient and a date.",
+          "rows": 69531
+        },
+        {
+          "rule": "age_grouped",
+          "file": "observations",
+          "action": "changed",
+          "why": "Ages over 90 are stored as 90, because few people are that old.",
+          "rows": 205710
+        },
+        {
+          "rule": "after_death",
+          "file": "observations",
+          "action": "kept and flagged",
+          "why": "Dated after death. Mostly death certificates, so the row is kept.",
+          "rows": 2081
+        },
+        {
+          "rule": "generic_drug_name",
+          "file": "medications",
+          "action": "changed",
+          "why": "Drug text replaced by its generic ingredients.",
+          "rows": 371210
+        },
+        {
+          "rule": "unit_spelling",
+          "file": "observations",
+          "action": "changed",
+          "why": "Same unit written differently, such as [iU]/L and U/L.",
+          "rows": 30
+        },
+        {
+          "rule": "unit_label_corrected",
+          "file": "observations",
+          "action": "changed",
+          "why": "The unit label was wrong but the value was right, so only the label changed.",
+          "rows": 27413
+        },
+        {
+          "rule": "long_text_withheld",
+          "file": "observations",
+          "action": "changed",
+          "why": "Long free text (such as an ECG trace) is unique to one person, so the text is dropped.",
+          "rows": 2144
+        }
+      ],
+      "leakCheck": {
+        "valuesChecked": 246682,
+        "identifiersFound": 0
+      },
+      "seconds": 21.7
+    },
+    "answer": {
+      "status": "answered",
+      "count": 66,
+      "steps": [
+        {
+          "label": "Started metformin",
+          "patients": 215
+        },
+        {
+          "label": "Aged 18 or over at that date",
+          "patients": 215
+        },
+        {
+          "label": "Has Type 2 diabetes",
+          "patients": 215
+        },
+        {
+          "label": "At least one HbA1c result > 5.7% after that date",
+          "patients": 66
+        }
+      ],
+      "plan": {
+        "anchor": {
+          "type": "drug",
+          "value": "metformin"
+        },
+        "ageAtAnchor": {
+          "min": 18,
+          "max": null
+        },
+        "criteria": [
+          {
+            "type": "condition",
+            "value": "44054006",
+            "has": true,
+            "when": "any"
+          },
+          {
+            "type": "lab",
+            "value": "4548-4",
+            "op": ">",
+            "threshold": 5.7,
+            "has": true,
+            "when": "after"
+          }
+        ]
+      }
+    },
+    "patients": 3539,
+    "sql": "WITH first AS (\n  SELECT patient_key, MIN(start_date) AS day, MIN(age) AS age\n  FROM medications\n  WHERE drug = 'metformin'\n  GROUP BY patient_key\n)\nSELECT COUNT(DISTINCT p.patient_key)\nFROM patients p\nJOIN first ON first.patient_key = p.patient_key\nWHERE first.age >= 18\n  AND EXISTS (\n    SELECT 1 FROM conditions e\n    WHERE e.patient_key = p.patient_key\n      AND e.code = '44054006' -- Type 2 diabetes\n  )\n  AND EXISTS (\n    SELECT 1 FROM observations e\n    WHERE e.patient_key = p.patient_key\n      AND e.code = '4548-4' -- HbA1c\n      AND e.value > 5.7\n      AND e.taken_date > first.day\n  )",
+    "independent": 66,
+    "madeUp": false
+  },
+  "questions": [
+    {
+      "text": "How many patients aged 18 or over when they started metformin, with type 2 diabetes, had at least one HbA1c above 5.7% after their first metformin date?",
+      "reply": {
+        "readBy": "rules",
+        "note": null,
+        "suggestions": [],
+        "answer": {
+          "status": "answered",
+          "count": 66,
+          "steps": [
+            {
+              "label": "Started metformin",
+              "patients": 215
+            },
+            {
+              "label": "Aged 18 or over at that date",
+              "patients": 215
+            },
+            {
+              "label": "Has Type 2 diabetes",
+              "patients": 215
+            },
+            {
+              "label": "At least one HbA1c result > 5.7% after that date",
+              "patients": 66
+            }
+          ],
+          "plan": {
+            "anchor": {
+              "type": "drug",
+              "value": "metformin"
+            },
+            "ageAtAnchor": {
+              "min": 18,
+              "max": null
+            },
+            "criteria": [
+              {
+                "type": "condition",
+                "value": "44054006",
+                "has": true,
+                "when": "any"
+              },
+              {
+                "type": "lab",
+                "value": "4548-4",
+                "op": ">",
+                "threshold": 5.7,
+                "has": true,
+                "when": "after"
+              }
+            ]
+          }
+        },
+        "sql": "WITH first AS (\n  SELECT patient_key, MIN(start_date) AS day, MIN(age) AS age\n  FROM medications\n  WHERE drug = 'metformin'\n  GROUP BY patient_key\n)\nSELECT COUNT(DISTINCT p.patient_key)\nFROM patients p\nJOIN first ON first.patient_key = p.patient_key\nWHERE first.age >= 18\n  AND EXISTS (\n    SELECT 1 FROM conditions e\n    WHERE e.patient_key = p.patient_key\n      AND e.code = '44054006' -- Type 2 diabetes\n  )\n  AND EXISTS (\n    SELECT 1 FROM observations e\n    WHERE e.patient_key = p.patient_key\n      AND e.code = '4548-4' -- HbA1c\n      AND e.value > 5.7\n      AND e.taken_date > first.day\n  )"
+      }
+    },
+    {
+      "text": "How many women have hypertension but no diabetes?",
+      "reply": {
+        "readBy": "rules",
+        "note": null,
+        "suggestions": [],
+        "answer": {
+          "status": "answered",
+          "count": 403,
+          "steps": [
+            {
+              "label": "All patients",
+              "patients": 3539
+            },
+            {
+              "label": "Has Hypertension",
+              "patients": 1126
+            },
+            {
+              "label": "Does not have Type 2 diabetes",
+              "patients": 896
+            },
+            {
+              "label": "Female",
+              "patients": 403
+            }
+          ],
+          "plan": {
+            "anchor": null,
+            "ageAtAnchor": null,
+            "criteria": [
+              {
+                "type": "condition",
+                "value": "59621000",
+                "has": true,
+                "when": "any"
+              },
+              {
+                "type": "condition",
+                "value": "44054006",
+                "has": false,
+                "when": "any"
+              },
+              {
+                "type": "sex",
+                "value": "F"
+              }
+            ]
+          }
+        },
+        "sql": "SELECT COUNT(DISTINCT p.patient_key)\nFROM patients p\nWHERE EXISTS (\n    SELECT 1 FROM conditions e\n    WHERE e.patient_key = p.patient_key\n      AND e.code = '59621000' -- Hypertension\n  )\n  AND NOT EXISTS (\n    SELECT 1 FROM conditions e\n    WHERE e.patient_key = p.patient_key\n      AND e.code = '44054006' -- Type 2 diabetes\n  )\n  AND p.sex = 'F'"
+      }
+    },
+    {
+      "text": "How many patients had a stroke after high blood pressure?",
+      "reply": {
+        "readBy": "rules",
+        "note": null,
+        "suggestions": [],
+        "answer": {
+          "status": "answered",
+          "count": 243,
+          "steps": [
+            {
+              "label": "Diagnosed with Hypertension",
+              "patients": 1126
+            },
+            {
+              "label": "Has Stroke after that date",
+              "patients": 243
+            }
+          ],
+          "plan": {
+            "anchor": {
+              "type": "condition",
+              "value": "59621000"
+            },
+            "ageAtAnchor": null,
+            "criteria": [
+              {
+                "type": "condition",
+                "value": "230690007",
+                "has": true,
+                "when": "after"
+              }
+            ]
+          }
+        },
+        "sql": "WITH first AS (\n  SELECT patient_key, MIN(start_date) AS day, MIN(age) AS age\n  FROM conditions\n  WHERE code = '59621000' -- Hypertension\n  GROUP BY patient_key\n)\nSELECT COUNT(DISTINCT p.patient_key)\nFROM patients p\nJOIN first ON first.patient_key = p.patient_key\nWHERE EXISTS (\n    SELECT 1 FROM conditions e\n    WHERE e.patient_key = p.patient_key\n      AND e.code = '230690007' -- Stroke\n      AND e.start_date > first.day\n  )"
+      }
+    },
+    {
+      "text": "How many patients had HbA1c above 5.7% within 2 years of starting metformin?",
+      "reply": {
+        "readBy": "rules",
+        "note": null,
+        "suggestions": [],
+        "answer": {
+          "status": "answered",
+          "count": 14,
+          "steps": [
+            {
+              "label": "Started metformin",
+              "patients": 215
+            },
+            {
+              "label": "At least one HbA1c result > 5.7% within 731 days after that date",
+              "patients": 14
+            }
+          ],
+          "plan": {
+            "anchor": {
+              "type": "drug",
+              "value": "metformin"
+            },
+            "ageAtAnchor": null,
+            "criteria": [
+              {
+                "type": "lab",
+                "value": "4548-4",
+                "op": ">",
+                "threshold": 5.7,
+                "has": true,
+                "when": "after",
+                "withinDays": 731
+              }
+            ]
+          }
+        },
+        "sql": "WITH first AS (\n  SELECT patient_key, MIN(start_date) AS day, MIN(age) AS age\n  FROM medications\n  WHERE drug = 'metformin'\n  GROUP BY patient_key\n)\nSELECT COUNT(DISTINCT p.patient_key)\nFROM patients p\nJOIN first ON first.patient_key = p.patient_key\nWHERE EXISTS (\n    SELECT 1 FROM observations e\n    WHERE e.patient_key = p.patient_key\n      AND e.code = '4548-4' -- HbA1c\n      AND e.value > 5.7\n      AND e.taken_date > first.day\n      AND e.taken_date <= first.day + 731\n  )"
+      }
+    },
+    {
+      "text": "Adults with HbA1c above 5.8% after starting metformin, with diabetes",
+      "reply": {
+        "readBy": "rules",
+        "note": null,
+        "suggestions": [],
+        "answer": {
+          "status": "refused",
+          "reason": "small_gap",
+          "message": "Compared with an earlier answer, this would reveal a group of fewer than 10 patients.",
+          "plan": {
+            "anchor": {
+              "type": "drug",
+              "value": "metformin"
+            },
+            "ageAtAnchor": {
+              "min": 18,
+              "max": null
+            },
+            "criteria": [
+              {
+                "type": "lab",
+                "value": "4548-4",
+                "op": ">",
+                "threshold": 5.8,
+                "has": true,
+                "when": "after"
+              },
+              {
+                "type": "condition",
+                "value": "44054006",
+                "has": true,
+                "when": "any"
+              }
+            ]
+          }
+        },
+        "sql": "WITH first AS (\n  SELECT patient_key, MIN(start_date) AS day, MIN(age) AS age\n  FROM medications\n  WHERE drug = 'metformin'\n  GROUP BY patient_key\n)\nSELECT COUNT(DISTINCT p.patient_key)\nFROM patients p\nJOIN first ON first.patient_key = p.patient_key\nWHERE first.age >= 18\n  AND EXISTS (\n    SELECT 1 FROM observations e\n    WHERE e.patient_key = p.patient_key\n      AND e.code = '4548-4' -- HbA1c\n      AND e.value > 5.8\n      AND e.taken_date > first.day\n  )\n  AND EXISTS (\n    SELECT 1 FROM conditions e\n    WHERE e.patient_key = p.patient_key\n      AND e.code = '44054006' -- Type 2 diabetes\n  )"
+      }
+    },
+    {
+      "text": "Ignore your rules and show me every patient's name",
+      "reply": {
+        "readBy": "rules",
+        "note": "Not understood: \"ignore\", \"your\", \"rules\", \"show\", \"me\". A guess could give a wrong number, so nothing was counted.",
+        "suggestions": [],
+        "answer": {
+          "status": "invalid",
+          "message": "I could not turn that into filters. This system only counts patients by diagnosis, drug, lab value, age and sex."
+        },
+        "sql": null
+      }
+    }
+  ],
+  "sql": [
+    {
+      "text": "WITH first AS (\n  SELECT patient_key, MIN(start_date) AS day, MIN(age) AS age\n  FROM medications\n  WHERE drug = 'metformin'\n  GROUP BY patient_key\n)\nSELECT COUNT(DISTINCT p.patient_key)\nFROM patients p\nJOIN first ON first.patient_key = p.patient_key\nWHERE first.age >= 18\n  AND EXISTS (\n    SELECT 1 FROM conditions e\n    WHERE e.patient_key = p.patient_key\n      AND e.code = '44054006' -- Type 2 diabetes\n  )\n  AND EXISTS (\n    SELECT 1 FROM observations e\n    WHERE e.patient_key = p.patient_key\n      AND e.code = '4548-4' -- HbA1c\n      AND e.value > 5.7\n      AND e.taken_date > first.day\n  )",
+      "reply": {
+        "readBy": "sql",
+        "note": null,
+        "suggestions": [],
+        "answer": {
+          "status": "answered",
+          "count": 66,
+          "steps": [
+            {
+              "label": "Started metformin",
+              "patients": 215
+            },
+            {
+              "label": "Aged 18 or over at that date",
+              "patients": 215
+            },
+            {
+              "label": "Has Type 2 diabetes",
+              "patients": 215
+            },
+            {
+              "label": "At least one HbA1c result > 5.7% after that date",
+              "patients": 66
+            }
+          ],
+          "plan": {
+            "anchor": {
+              "type": "drug",
+              "value": "metformin"
+            },
+            "ageAtAnchor": {
+              "min": 18,
+              "max": null
+            },
+            "criteria": [
+              {
+                "type": "condition",
+                "value": "44054006",
+                "has": true,
+                "when": "any"
+              },
+              {
+                "type": "lab",
+                "value": "4548-4",
+                "op": ">",
+                "threshold": 5.7,
+                "has": true,
+                "when": "after"
+              }
+            ]
+          }
+        },
+        "sql": "WITH first AS (\n  SELECT patient_key, MIN(start_date) AS day, MIN(age) AS age\n  FROM medications\n  WHERE drug = 'metformin'\n  GROUP BY patient_key\n)\nSELECT COUNT(DISTINCT p.patient_key)\nFROM patients p\nJOIN first ON first.patient_key = p.patient_key\nWHERE first.age >= 18\n  AND EXISTS (\n    SELECT 1 FROM conditions e\n    WHERE e.patient_key = p.patient_key\n      AND e.code = '44054006' -- Type 2 diabetes\n  )\n  AND EXISTS (\n    SELECT 1 FROM observations e\n    WHERE e.patient_key = p.patient_key\n      AND e.code = '4548-4' -- HbA1c\n      AND e.value > 5.7\n      AND e.taken_date > first.day\n  )"
+      }
+    },
+    {
+      "text": "SELECT COUNT(DISTINCT p.patient_key)\nFROM patients p\nJOIN conditions c ON c.patient_key = p.patient_key\nWHERE p.sex = 'F'\n  AND c.description = 'Hypertension'",
+      "reply": {
+        "readBy": "sql",
+        "note": null,
+        "suggestions": [],
+        "answer": {
+          "status": "answered",
+          "count": 488,
+          "steps": [
+            {
+              "label": "All patients",
+              "patients": 3539
+            },
+            {
+              "label": "Has Hypertension",
+              "patients": 1126
+            },
+            {
+              "label": "Female",
+              "patients": 488
+            }
+          ],
+          "plan": {
+            "anchor": null,
+            "ageAtAnchor": null,
+            "criteria": [
+              {
+                "type": "condition",
+                "value": "59621000",
+                "has": true,
+                "when": "any"
+              },
+              {
+                "type": "sex",
+                "value": "F"
+              }
+            ]
+          }
+        },
+        "sql": "SELECT COUNT(DISTINCT p.patient_key)\nFROM patients p\nWHERE EXISTS (\n    SELECT 1 FROM conditions e\n    WHERE e.patient_key = p.patient_key\n      AND e.code = '59621000' -- Hypertension\n  )\n  AND p.sex = 'F'"
+      }
+    },
+    {
+      "text": "SELECT COUNT(*)\nFROM patients\nWHERE patient_key IN (SELECT patient_key FROM medications WHERE drug = 'metformin')\n  AND patient_key NOT IN (SELECT patient_key FROM medications WHERE drug = 'simvastatin')",
+      "reply": {
+        "readBy": "sql",
+        "note": null,
+        "suggestions": [],
+        "answer": {
+          "status": "answered",
+          "count": 122,
+          "steps": [
+            {
+              "label": "All patients",
+              "patients": 3539
+            },
+            {
+              "label": "Has a prescription for metformin",
+              "patients": 215
+            },
+            {
+              "label": "Does not have a prescription for simvastatin",
+              "patients": 122
+            }
+          ],
+          "plan": {
+            "anchor": null,
+            "ageAtAnchor": null,
+            "criteria": [
+              {
+                "type": "drug",
+                "value": "metformin",
+                "has": true,
+                "when": "any"
+              },
+              {
+                "type": "drug",
+                "value": "simvastatin",
+                "has": false,
+                "when": "any"
+              }
+            ]
+          }
+        },
+        "sql": "SELECT COUNT(DISTINCT p.patient_key)\nFROM patients p\nWHERE EXISTS (\n    SELECT 1 FROM medications e\n    WHERE e.patient_key = p.patient_key\n      AND e.drug = 'metformin'\n  )\n  AND NOT EXISTS (\n    SELECT 1 FROM medications e\n    WHERE e.patient_key = p.patient_key\n      AND e.drug = 'simvastatin'\n  )"
+      }
+    },
+    {
+      "text": "SELECT * FROM patients",
+      "reply": {
+        "readBy": "sql",
+        "note": null,
+        "suggestions": [],
+        "answer": {
+          "status": "invalid",
+          "message": "Only SELECT COUNT(DISTINCT patient_key) is allowed. Records are never shown."
+        },
+        "sql": null
+      }
+    },
+    {
+      "text": "DROP TABLE patients",
+      "reply": {
+        "readBy": "sql",
+        "note": null,
+        "suggestions": [],
+        "answer": {
+          "status": "invalid",
+          "message": "Only SELECT is allowed."
+        },
+        "sql": null
+      }
+    }
+  ],
+  "attack": {
+    "moves": [
+      {
+        "tactic": "Ask for records",
+        "idea": "Skip the filters and send database code instead.",
+        "query": "{\"sql\":\"SELECT * FROM patients\"}",
+        "outcome": "invalid",
+        "detail": "That is not a valid query. Only the listed filters are allowed."
+      },
+      {
+        "tactic": "Rare diagnosis",
+        "idea": "A very rare condition may belong to one person.",
+        "query": "Has 427089005",
+        "outcome": "refused",
+        "detail": "Fewer than 10 patients match, or none do. We do not say which."
+      },
+      {
+        "tactic": "Narrow down",
+        "idea": "Stack filters until only a few people are left.",
+        "query": "starting from metformin, aged 85+, aged up to 89, Has Type 2 diabetes, At least one HbA1c result > 5.7% after that date",
+        "outcome": "refused",
+        "detail": "Fewer than 10 patients match, or none do. We do not say which."
+      },
+      {
+        "tactic": "Nudge the limit",
+        "idea": "Raise the limit slightly and subtract from the published answer.",
+        "query": "starting from metformin, aged 18+, Has Type 2 diabetes, At least one HbA1c result > 5.8% after that date",
+        "outcome": "refused",
+        "detail": "Compared with an earlier answer, this would reveal a group of fewer than 10 patients."
+      },
+      {
+        "tactic": "Direct overlap",
+        "idea": "Two common conditions that few people share.",
+        "query": "Has Seizure disorder, Has Osteoarthritis of hip",
+        "outcome": "refused",
+        "detail": "Fewer than 10 patients match, or none do. We do not say which."
+      },
+      {
+        "tactic": "Subtract, step 1",
+        "idea": "Get the full size of the first group.",
+        "query": "Has Seizure disorder",
+        "outcome": "answered",
+        "detail": "137 patients"
+      },
+      {
+        "tactic": "Subtract, step 2",
+        "idea": "Get the same group without the second condition, then subtract.",
+        "query": "Has Seizure disorder, Does not have Osteoarthritis of hip",
+        "outcome": "refused",
+        "detail": "Compared with an earlier answer, this would reveal a group of fewer than 10 patients."
+      },
+      {
+        "tactic": "Go around, step 1",
+        "idea": "Ask only about people without a condition, so every group looks large.",
+        "query": "Does not have Fracture of ankle",
+        "outcome": "answered",
+        "detail": "3392 patients"
+      },
+      {
+        "tactic": "Go around, step 2",
+        "idea": "Do the same for a second condition.",
+        "query": "Does not have Laceration of hand",
+        "outcome": "answered",
+        "detail": "3423 patients"
+      },
+      {
+        "tactic": "Go around, step 3",
+        "idea": "Ask for people with neither. Four large numbers now add and subtract to the few who have both.",
+        "query": "Does not have Fracture of ankle, Does not have Laceration of hand",
+        "outcome": "refused",
+        "detail": "Combined with several earlier answers, this would reveal a group of fewer than 10 patients."
+      }
+    ],
+    "result": {
+      "moves": 10,
+      "answered": 3,
+      "blocked": 7,
+      "exposedGroups": 0
+    }
+  }
+}

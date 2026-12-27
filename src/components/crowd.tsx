@@ -12,11 +12,11 @@ const TONES = {
   dark: { rest: "#4a4a4a", all: "#ffffff", step: "#5ee7e3", last: "#ffe97a" },
   card: { rest: "rgb(0 0 0 / 0.16)", all: "rgb(0 0 0 / 0.45)", step: "#000000", last: "#000000" },
 };
-const FIRST_PAUSE = 700;
-const STEP_PAUSE = 1900;
-const SWEEP = 950; // the change crosses the crowd from left to right in this time
-const LOOSE = 260; // dots leave the front of the wave a little unevenly, so it looks natural
-const FADE = 520; // how long one dot takes to change
+const FIRST_PAUSE = 1200;
+const STEP_PAUSE = 3400;
+const SWEEP = 1800; // the change crosses the crowd from left to right in this time
+const LOOSE = 400; // dots leave the front of the wave a little unevenly, so it looks natural
+const FADE = 1000; // how long one dot takes to change
 const ease = (t: number) => t * t * (3 - 2 * t);
 
 interface Stage {

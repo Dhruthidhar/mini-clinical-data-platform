@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import type { AskReply } from "@/app/api/ask/route";
+import type { PublishedResult } from "@/research/published-result";
 import { CapBars } from "./cap-bars";
 import { Count } from "./count";
 import { Crowd } from "./crowd";
@@ -38,11 +39,11 @@ export interface Research {
   question: string;
   sql: string;
   independent: number | null;
-  /** The saved answer from the real files, when the patients here are made up. */
-  realAnswer: number | null;
+  /** The saved result from the real files, when the patients here are made up. */
+  saved: PublishedResult | null;
 }
 
-export function AskQuestion({ research, patients, openSql }: { research: Research; patients: number | null; openSql: (sql: string) => void }) {
+export function AskQuestion({ savedOnly, research, patients, openSql }: { savedOnly: boolean; research: Research; patients: number | null; openSql: (sql: string) => void }) {
   const [question, setQuestion] = useState(research.question);
   const { reply, round, error, busy, send } = useReply("/api/ask", "question");
   const submit = (event: FormEvent) => {
@@ -53,18 +54,18 @@ export function AskQuestion({ research, patients, openSql }: { research: Researc
     <div className="grid gap-6 lg:grid-cols-2">
       <div>
         <form onSubmit={submit}>
-          <label htmlFor="question" className="text-sm text-muted">Your question</label>
-          <textarea id="question" value={question} onChange={(e) => setQuestion(e.target.value)} rows={4} maxLength={500} className="field mt-2 text-lg leading-snug" />
+          <label htmlFor="question" className="text-sm text-muted">{savedOnly ? "Question" : "Your question"}</label>
+          <textarea id="question" readOnly={savedOnly} value={question} onChange={(e) => setQuestion(e.target.value)} rows={4} maxLength={500} className="field mt-2 text-lg leading-snug" />
           <button disabled={busy || question.trim().length < 3} className="button mt-3">{busy ? "Counting…" : "Count patients"}</button>
         </form>
-        <Examples items={QUESTIONS.map((q) => ({ name: q, text: q }))} busy={busy} choose={(q) => { setQuestion(q); void send(q); }} />
+        <Examples items={(savedOnly ? [research.question, ...QUESTIONS] : QUESTIONS).map((q) => ({ name: q, text: q }))} busy={busy} choose={(q) => { setQuestion(q); void send(q); }} />
       </div>
-      <Result reply={reply} round={round} error={error} research={research} patients={patients} openSql={openSql} tryQuestion={busy ? undefined : (q) => { setQuestion(q); void send(q); }} />
+      <Result reply={reply} round={round} error={error} research={research} patients={patients} openSql={savedOnly ? undefined : openSql} tryQuestion={busy ? undefined : (q) => { setQuestion(q); void send(q); }} />
     </div>
   );
 }
 
-export function AskSql({ research, patients, sql, setSql, tables }: { research: Research; patients: number | null; sql: string; setSql: (sql: string) => void; tables: Record<string, readonly string[]> }) {
+export function AskSql({ savedOnly, research, patients, sql, setSql, tables }: { savedOnly: boolean; research: Research; patients: number | null; sql: string; setSql: (sql: string) => void; tables: Record<string, readonly string[]> }) {
   const { reply, round, error, busy, send } = useReply("/api/sql", "sql");
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -74,14 +75,14 @@ export function AskSql({ research, patients, sql, setSql, tables }: { research: 
     <div className="grid gap-6 lg:grid-cols-2">
       <div className="min-w-0">
         <form onSubmit={submit}>
-          <label htmlFor="sql" className="text-sm text-muted">Your SQL</label>
+          <label htmlFor="sql" className="text-sm text-muted">{savedOnly ? "SQL" : "Your SQL"}</label>
           <textarea
-            id="sql" value={sql} onChange={(e) => setSql(e.target.value)} rows={Math.min(24, Math.max(8, sql.split("\n").length + 1))} maxLength={4000}
+            id="sql" readOnly={savedOnly} value={sql} onChange={(e) => setSql(e.target.value)} rows={Math.min(24, Math.max(8, sql.split("\n").length + 1))} maxLength={4000}
             spellCheck={false} autoCapitalize="off" autoCorrect="off" wrap="off" className="field mt-2 overflow-x-auto font-mono text-sm leading-relaxed"
           />
           <button disabled={busy || !sql.trim()} className="button mt-3">{busy ? "Counting…" : "Count patients"}</button>
         </form>
-        <Examples items={SQL_EXAMPLES.map((e) => ({ name: e.name, text: e.sql }))} busy={busy} choose={(text) => { setSql(text); void send(text); }} />
+        <Examples items={[...(savedOnly ? [{ name: "The research question", text: research.sql }] : []), ...SQL_EXAMPLES.map((e) => ({ name: e.name, text: e.sql }))]} busy={busy} choose={(text) => { setSql(text); void send(text); }} />
         <h3 className="mt-8 text-sm text-muted">Tables you can use</h3>
         <dl className="mt-2 space-y-1 font-mono text-sm">
           {Object.entries(tables).map(([table, columns]) => (
@@ -128,7 +129,9 @@ interface ResultProps {
 }
 
 function Result({ reply, round, error, research, patients, openSql, tryQuestion }: ResultProps) {
-  const steps = reply?.answer.status === "answered" ? reply.answer.steps : undefined;
+  // The research question shows its saved result from the real files. Every other question shows the new count.
+  const saved = reply?.sql === research.sql ? research.saved : null;
+  const steps = saved?.steps ?? (reply?.answer.status === "answered" ? reply.answer.steps : undefined);
   const bars = useMemo(() => (steps ?? []).map((s) => ({ label: s.label, value: s.patients })), [steps]);
   if (error || !reply) {
     return (
@@ -139,32 +142,22 @@ function Result({ reply, round, error, research, patients, openSql, tryQuestion 
   }
   const { answer, sql, readBy, note, suggestions } = reply;
   const answered = answer.status === "answered";
-  const madeUp = research.realAnswer !== null;
-  // The saved answer belongs to the research question only, so no other question shows it.
-  const savedAnswer = sql === research.sql ? research.realAnswer : null;
+  const count = saved?.answer ?? (answered ? answer.count : 0);
+  const total = saved?.patients ?? patients;
+  const independent = saved ? saved.independent : research.independent;
 
   return (
     <div aria-live="polite" className="min-w-0 space-y-4">
       <div key={round} className={`card enter ${answered ? "bg-yellow" : answer.status === "refused" ? "bg-pink" : "bg-white"}`}>
         {answered ? (
           <>
-            <div className="flex flex-wrap items-end gap-x-10 gap-y-4">
-              {savedAnswer !== null && (
-                <div>
-                  <p className="text-7xl font-semibold tabular-nums tracking-tight"><Count key={round} to={savedAnswer} /></p>
-                  <p className="mt-1 font-medium">patients in the real files (saved)</p>
-                </div>
-              )}
-              <div>
-                <p className={`${savedAnswer === null ? "text-7xl" : "text-4xl"} font-semibold tabular-nums tracking-tight`}><Count key={round} to={answer.count} /></p>
-                <p className="mt-1">{madeUp ? "made-up patients, counted now" : "patients"}</p>
-              </div>
-            </div>
-            {patients !== null && <div className="mt-4"><Crowd key={round} total={patients} steps={bars} tone="card" className="h-32" /></div>}
+            <p className="text-7xl font-semibold tabular-nums tracking-tight"><Count key={round} to={count} /></p>
+            <p className="mt-1">{saved ? "patients, saved result from the real files" : research.saved ? "made-up patients" : "patients"}</p>
+            {total !== null && <div className="mt-4"><Crowd key={round} total={total} steps={bars} tone="card" className={saved ? "h-44" : "h-32"} /></div>}
             <CapBars key={`bars-${round}`} bars={bars} />
-            {sql === research.sql && research.independent !== null && (
+            {sql === research.sql && independent !== null && (
               <p className="mt-3 border-t-2 border-black pt-3 text-sm font-medium">
-                {research.independent === answer.count ? "Checked." : "Does not match."} A second program, sharing no code with this one, counted {research.independent} from the {madeUp ? "same made-up" : "original"} files.
+                {independent === count ? "Checked." : "Does not match."} A second program, sharing no code with this one, counted {independent} from the original files.
               </p>
             )}
           </>
@@ -188,11 +181,11 @@ function Result({ reply, round, error, research, patients, openSql, tryQuestion 
         )}
       </div>
       <p className="text-sm text-muted">{READ_BY[readBy]}{note && ` ${note}`}</p>
-      {sql && openSql && (
+      {sql && readBy === "rules" && (
         <details className="panel">
           <summary className="cursor-pointer font-medium">See this question as SQL</summary>
           <pre className="mt-4 overflow-x-auto font-mono text-sm leading-relaxed">{sql}</pre>
-          <button onClick={() => openSql(sql)} className="button-quiet mt-4">Edit this SQL</button>
+          {openSql && <button onClick={() => openSql(sql)} className="button-quiet mt-4">Edit this SQL</button>}
         </details>
       )}
     </div>
