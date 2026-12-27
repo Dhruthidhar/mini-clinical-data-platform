@@ -44,7 +44,7 @@ async function Platform() {
   return (
     <Dashboard
       savedOnly={ONLINE}
-      demo={published && { answer: published.answer, patients }}
+      demo={published && { answer: published.answer }}
       patients={patients}
       crowd={{ total: published?.patients ?? patients, steps: bars }}
       stats={[

@@ -10,7 +10,7 @@ export type View = (typeof VIEWS)[number];
 
 interface Props {
   /** Set when the patients here are made up. Holds the saved answer from the real files. */
-  demo: { answer: number; patients: number | null } | null;
+  demo: { answer: number } | null;
   /** True on the public website, which shows saved counts and takes no new questions. */
   savedOnly: boolean;
   stats: { value: string; label: string }[];
@@ -94,7 +94,7 @@ export function Dashboard({ savedOnly, demo, stats, research, patients, crowd, t
       <main className="min-w-0 px-4 py-6 sm:px-8 lg:py-8">
         {demo && (
           <p className="mb-6 rounded-lg bg-white px-4 py-2 font-medium text-black">
-            The answer from the real files is {demo.answer} patients. Other questions you ask here run on {demo.patients?.toLocaleString("en")} made-up patients.
+            The answer from the real files is {demo.answer} patients. Other questions you ask here run on made-up patients.
           </p>
         )}
         {savedOnly && <p className="mb-6 rounded-lg bg-white px-4 py-2 font-medium text-black">These are saved counts from the given data. To ask your own questions, run the project on your computer.</p>}

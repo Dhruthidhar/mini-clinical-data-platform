@@ -17,7 +17,7 @@ npm install
 npm run demo
 ```
 
-This opens the site at http://localhost:3000 with 900 made-up patients. The research question shows the saved answer from the real files, 66. Every other question runs on the made-up patients. You need Node.js 22 or newer.
+This opens the site at http://localhost:3000 with a small test hospital of made-up patients, so you can type your own questions. The research question shows the saved answer from the given data, 66. You need Node.js 22 or newer.
 
 ## Run it on the real files
 
